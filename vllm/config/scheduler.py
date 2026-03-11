@@ -143,6 +143,15 @@ class SchedulerConfig:
     while a larger value (e.g., 10) reduces host overhead and may increase throughput
     by batching multiple tokens before sending."""
 
+    lyapunov_V: float = Field(default=0.0, ge=0.0)
+    """Lyapunov weight coefficient. Set to 0.0 to disable Lyapunov scheduling."""
+
+    lyapunov_epsilon: float = Field(default=1, ge=0.0)
+    """Lyapunov virtual queue update step size."""
+
+    lyapunov_target_ratio: float = Field(default=0.9, ge=0.0, le=1.0)
+    """Target KV cache occupancy ratio for Lyapunov scheduling."""
+
     @staticmethod
     def default_factory(**kwargs):
         """

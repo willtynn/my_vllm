@@ -1231,6 +1231,7 @@ class OpenAIServing:
         lora_request: LoRARequest | None,
         trace_headers: Mapping[str, str] | None,
         priority: int,
+        utility_weight: float = 1.0,
     ) -> tuple[EngineCoreRequest, dict[str, Any]]:
         """Use the Processor to process inputs for AsyncLLM."""
         tokenization_kwargs: dict[str, Any] = {}
@@ -1246,6 +1247,7 @@ class OpenAIServing:
             tokenization_kwargs=tokenization_kwargs,
             trace_headers=trace_headers,
             priority=priority,
+            utility_weight=utility_weight,
         )
         return engine_request, tokenization_kwargs
 
@@ -1282,6 +1284,7 @@ class OpenAIServing:
         context: ConversationContext,
         lora_request: LoRARequest | None = None,
         priority: int = 0,
+        utility_weight: float = 1.0,
         **kwargs,
     ):
         prompt_text, _, _ = self._get_prompt_components(engine_prompt)
@@ -1305,6 +1308,7 @@ class OpenAIServing:
                 lora_request=lora_request,
                 trace_headers=trace_headers,
                 priority=priority,
+                utility_weight=utility_weight,
             )
 
             generator = self.engine_client.generate(

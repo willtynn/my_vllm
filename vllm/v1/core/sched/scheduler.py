@@ -138,6 +138,12 @@ class Scheduler(SchedulerInterface):
         assert num_gpu_blocks is not None and num_gpu_blocks > 0
 
         self.block_size = block_size
+        self.total_capacity = self.cache_config.num_gpu_blocks * self.block_size
+        self.V = self.scheduler_config.lyapunov_V
+        self.epsilon = self.scheduler_config.lyapunov_epsilon
+        self.target_ratio = self.scheduler_config.lyapunov_target_ratio
+        self.z_t = 0.0
+        self.use_lyapunov = self.V > 0
         self.dcp_world_size = vllm_config.parallel_config.decode_context_parallel_size
         self.pcp_world_size = vllm_config.parallel_config.prefill_context_parallel_size
 
@@ -241,11 +247,57 @@ class Scheduler(SchedulerInterface):
 
         # For logging.
         scheduled_timestamp = time.monotonic()
+        lyapunov_drift = 0.0
+
+        # Pre-scheduling priority update based on global memory pressure.
+        total_occupancy_ratio = 0.0
+        if self.running:
+            total_occupancy_ratio = sum(
+                max(request.num_prompt_tokens, request.num_tokens)
+                / self.total_capacity
+                for request in self.running
+            )
+        lyapunov_drift = self.epsilon * (
+            total_occupancy_ratio - self.target_ratio
+        )
+        if self.kv_cache_manager.usage < self.target_ratio:
+            self.z_t = 0
+        else:
+            self.z_t = max(self.z_t + lyapunov_drift, 0.0)
+        print(self.kv_cache_manager.usage, self.z_t)
+        # waiting_requests = list(self.waiting)
+        # print(total_occupancy_ratio, self.z_t)
+        if self.use_lyapunov and self.z_t > 0:
+            for request in itertools.chain(self.running):
+                occupancy_token = max(request.num_prompt_tokens, request.num_tokens)
+                request.priority = (
+                    self.V
+                    * getattr(request, "utility_weight", 1.0)
+                    * (request.num_tokens)
+                ) - (self.z_t * occupancy_token)
+        elif self.z_t == 0:
+            if len(self.running) > 0 and self.running[0].priority == getattr(self.running[0], "utility_weight", 1.0):
+                for request in itertools.chain(self.running):
+                    request.priority = getattr(request, "utility_weight", 1.0)
+            # list.sort(self.running)
+            # if self.policy == SchedulingPolicy.PRIORITY and waiting_requests:
+            #     reordered_waiting = create_request_queue(self.policy)
+            #     for request in waiting_requests:
+            #         reordered_waiting.add_request(request)
+            #     self.waiting = reordered_waiting
 
         # First, schedule the RUNNING requests.
         req_index = 0
         while req_index < len(self.running) and token_budget > 0:
             request = self.running[req_index]
+            # print(request.priority)
+            if self.use_lyapunov and request.priority < 0:
+                # self.finished_req_ids.add(request.request_id)
+                request.priority = request.utility_weight
+                self.running.pop(req_index)
+                self._preempt_request(request, scheduled_timestamp)
+                preempted_reqs.append(request)
+                continue
 
             if (
                 request.num_output_placeholders > 0
@@ -330,8 +382,9 @@ class Scheduler(SchedulerInterface):
                     if self.policy == SchedulingPolicy.PRIORITY:
                         preempted_req = max(
                             self.running,
-                            key=lambda r: (r.priority, r.arrival_time),
+                            key=lambda r: (-r.priority, r.arrival_time),
                         )
+                        preempted_req.priority = preempted_req.utility_weight
                         self.running.remove(preempted_req)
                         if preempted_req in scheduled_running_reqs:
                             scheduled_running_reqs.remove(preempted_req)
@@ -1504,6 +1557,7 @@ class Scheduler(SchedulerInterface):
             num_running_reqs=len(self.running),
             num_waiting_reqs=len(self.waiting),
             kv_cache_usage=self.kv_cache_manager.usage,
+            z_t=self.z_t,
             prefix_cache_stats=prefix_cache_stats,
             connector_prefix_cache_stats=connector_prefix_cache_stats,
             kv_cache_eviction_events=eviction_events,

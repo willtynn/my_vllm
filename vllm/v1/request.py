@@ -42,12 +42,14 @@ class Request:
         lora_request: Optional["LoRARequest"] = None,
         cache_salt: str | None = None,
         priority: int = 0,
+        utility_weight: float = 1.0,
         trace_headers: Mapping[str, str] | None = None,
         block_hasher: Callable[["Request"], list["BlockHash"]] | None = None,
     ) -> None:
         self.request_id = request_id
         self.client_index = client_index
         self.priority = priority
+        self.utility_weight = utility_weight
         self.sampling_params = sampling_params
         self.pooling_params = pooling_params
         # Because of LoRA, the eos token id can be different for each request.
@@ -156,6 +158,7 @@ class Request:
             lora_request=request.lora_request,
             cache_salt=request.cache_salt,
             priority=request.priority,
+            utility_weight=request.utility_weight,
             trace_headers=request.trace_headers,
             block_hasher=block_hasher,
         )

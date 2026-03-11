@@ -137,55 +137,69 @@ class PriorityRequestQueue(RequestQueue):
     """
     A priority queue that supports heap operations.
 
-    Respects the ordering defined in the Request class, where
-    requests with a smaller value of `priority` are processed first.
-    If multiple requests have the same priority, the one with the earlier
-    `arrival_time` is processed first.
+    Respects priority ordering where requests with a larger value of
+    `priority` are processed first. If multiple requests have the same
+    priority, the one with the earlier `arrival_time` is processed first.
     """
 
     def __init__(self) -> None:
-        self._heap: list[Request] = []
+        self._heap: list[tuple[int, float, str, Request]] = []
+
+    @staticmethod
+    def _make_entry(request: Request) -> tuple[int, float, str, Request]:
+        return (
+            -request.priority,
+            request.arrival_time,
+            request.request_id,
+            request,
+        )
 
     def add_request(self, request: Request) -> None:
         """Add a request to the queue according to priority policy."""
-        heapq.heappush(self._heap, request)
+        heapq.heappush(self._heap, self._make_entry(request))
 
     def pop_request(self) -> Request:
         """Pop a request from the queue according to priority policy."""
         if not self._heap:
             raise IndexError("pop from empty heap")
-        return heapq.heappop(self._heap)
+        return heapq.heappop(self._heap)[-1]
 
     def peek_request(self) -> Request:
         """Peek at the next request in the queue without removing it."""
         if not self._heap:
             raise IndexError("peek from empty heap")
-        return self._heap[0]
+        return self._heap[0][-1]
 
     def prepend_request(self, request: Request) -> None:
         """Add a request to the queue according to priority policy.
 
         Note: In a priority queue, there is no concept of prepending to the
-        front. Requests are ordered by (priority, arrival_time)."""
+        front. Requests are ordered by priority (desc), then arrival_time."""
         self.add_request(request)
 
     def prepend_requests(self, requests: RequestQueue) -> None:
         """Add all requests from another queue according to priority policy.
 
         Note: In a priority queue, there is no concept of prepending to the
-        front. Requests are ordered by (priority, arrival_time)."""
+        front. Requests are ordered by priority (desc), then arrival_time."""
         for request in requests:
             self.add_request(request)
 
     def remove_request(self, request: Request) -> None:
         """Remove a specific request from the queue."""
-        self._heap.remove(request)
-        heapq.heapify(self._heap)
+        for index, entry in enumerate(self._heap):
+            if entry[-1] is request:
+                self._heap.pop(index)
+                heapq.heapify(self._heap)
+                return
+        raise ValueError("request not in queue")
 
     def remove_requests(self, requests: Iterable[Request]) -> None:
         """Remove multiple specific requests from the queue."""
         requests_to_remove = requests if isinstance(requests, set) else set(requests)
-        self._heap = [r for r in self._heap if r not in requests_to_remove]
+        self._heap = [
+            entry for entry in self._heap if entry[-1] not in requests_to_remove
+        ]
         heapq.heapify(self._heap)
 
     def __bool__(self) -> bool:
@@ -200,7 +214,7 @@ class PriorityRequestQueue(RequestQueue):
         """Iterate over the queue according to priority policy."""
         heap_copy = self._heap[:]
         while heap_copy:
-            yield heapq.heappop(heap_copy)
+            yield heapq.heappop(heap_copy)[-1]
 
     def __reversed__(self) -> Iterator[Request]:
         """Iterate over the queue in reverse priority order."""

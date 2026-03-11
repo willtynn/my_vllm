@@ -467,6 +467,16 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             gauge_kv_cache_usage, engine_indexes, model_name
         )
 
+        gauge_lyapunov_z_t = self._gauge_cls(
+            name="vllm:lyapunov_z_t",
+            documentation="Current length of the Lyapunov virtual queue Z(t).",
+            multiprocess_mode="mostrecent",
+            labelnames=labelnames,
+        )
+        self.gauge_lyapunov_z_t = make_per_engine(
+            gauge_lyapunov_z_t, engine_indexes, model_name
+        )
+
         if envs.VLLM_COMPUTE_NANS_IN_LOGITS:
             counter_corrupted_requests = self._counter_cls(
                 name="vllm:corrupted_requests",
@@ -1024,6 +1034,7 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
                 scheduler_stats.num_waiting_reqs
             )
             self.gauge_kv_cache_usage[engine_idx].set(scheduler_stats.kv_cache_usage)
+            self.gauge_lyapunov_z_t[engine_idx].set(scheduler_stats.z_t)
 
             self.counter_prefix_cache_queries[engine_idx].inc(
                 scheduler_stats.prefix_cache_stats.queries

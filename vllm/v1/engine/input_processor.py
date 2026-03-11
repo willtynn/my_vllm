@@ -400,6 +400,7 @@ class InputProcessor:
         trace_headers: Mapping[str, str] | None = None,
         priority: int = 0,
         data_parallel_rank: int | None = None,
+        utility_weight: float = 1.0,
     ) -> EngineCoreRequest:
         self._validate_lora(lora_request)
         self._validate_params(params)
@@ -526,6 +527,7 @@ class InputProcessor:
             lora_request=lora_request,
             cache_salt=decoder_inputs.get("cache_salt"),
             priority=priority,
+            utility_weight=utility_weight,
             data_parallel_rank=data_parallel_rank,
             trace_headers=trace_headers,
         )

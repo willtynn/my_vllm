@@ -657,6 +657,10 @@ class ChatCompletionRequest(OpenAIBaseModel):
             "if the served model does not use priority scheduling."
         ),
     )
+    utility_weight: float = Field(
+        default=1.0,
+        description="The utility weight for Lyapunov scheduling.",
+    )
     request_id: str = Field(
         default_factory=random_uuid,
         description=(
@@ -1073,6 +1077,10 @@ class CompletionRequest(OpenAIBaseModel):
             "default: 0). Any priority other than 0 will raise an error "
             "if the served model does not use priority scheduling."
         ),
+    )
+    utility_weight: float = Field(
+        default=1.0,
+        description="The utility weight for Lyapunov scheduling.",
     )
     request_id: str = Field(
         default_factory=random_uuid,

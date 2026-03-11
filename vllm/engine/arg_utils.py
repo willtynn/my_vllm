@@ -522,6 +522,9 @@ class EngineArgs:
     )
     scheduling_policy: SchedulerPolicy = SchedulerConfig.policy
     scheduler_cls: str | type[object] | None = SchedulerConfig.scheduler_cls
+    lyapunov_V: float = SchedulerConfig.lyapunov_V
+    lyapunov_epsilon: float = SchedulerConfig.lyapunov_epsilon
+    lyapunov_target_ratio: float = SchedulerConfig.lyapunov_target_ratio
 
     pooler_config: PoolerConfig | None = ModelConfig.pooler_config
     compilation_config: CompilationConfig = get_field(VllmConfig, "compilation_config")
@@ -1086,6 +1089,15 @@ class EngineArgs:
             "--scheduler-cls", **scheduler_kwargs["scheduler_cls"]
         )
         scheduler_group.add_argument(
+            "--lyapunov-V", **scheduler_kwargs["lyapunov_V"]
+        )
+        scheduler_group.add_argument(
+            "--lyapunov-epsilon", **scheduler_kwargs["lyapunov_epsilon"]
+        )
+        scheduler_group.add_argument(
+            "--lyapunov-target-ratio", **scheduler_kwargs["lyapunov_target_ratio"]
+        )
+        scheduler_group.add_argument(
             "--disable-hybrid-kv-cache-manager",
             **scheduler_kwargs["disable_hybrid_kv_cache_manager"],
         )
@@ -1600,6 +1612,9 @@ class EngineArgs:
             disable_hybrid_kv_cache_manager=self.disable_hybrid_kv_cache_manager,
             async_scheduling=self.async_scheduling,
             stream_interval=self.stream_interval,
+            lyapunov_V=self.lyapunov_V,
+            lyapunov_epsilon=self.lyapunov_epsilon,
+            lyapunov_target_ratio=self.lyapunov_target_ratio,
         )
 
         if not model_config.is_multimodal_model and self.default_mm_loras:

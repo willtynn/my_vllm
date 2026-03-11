@@ -72,6 +72,7 @@ class EngineCoreRequest(
     # a wave finished notification is received.
     current_wave: int = 0
     priority: int = 0
+    utility_weight: float = 1.0
 
     trace_headers: Mapping[str, str] | None = None
 
