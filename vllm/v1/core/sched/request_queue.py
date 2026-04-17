@@ -10,11 +10,13 @@ from enum import Enum
 from vllm.v1.request import Request
 
 
-class SchedulingPolicy(Enum):
+class SchedulingPolicy(str, Enum):
     """Enum for scheduling policies."""
 
     FCFS = "fcfs"
     PRIORITY = "priority"
+    LYAPUNOV = "lyapunov"
+    VTC = "vtc"
 
 
 class RequestQueue(ABC):
@@ -223,9 +225,13 @@ class PriorityRequestQueue(RequestQueue):
 
 def create_request_queue(policy: SchedulingPolicy) -> RequestQueue:
     """Create request queue based on scheduling policy."""
-    if policy == SchedulingPolicy.PRIORITY:
-        return PriorityRequestQueue()
-    elif policy == SchedulingPolicy.FCFS:
+    if policy == SchedulingPolicy.FCFS:
         return FCFSRequestQueue()
+    elif policy in (
+        SchedulingPolicy.PRIORITY,
+        SchedulingPolicy.LYAPUNOV,
+        SchedulingPolicy.VTC,
+    ):
+        return PriorityRequestQueue()
     else:
         raise ValueError(f"Unknown scheduling policy: {policy}")

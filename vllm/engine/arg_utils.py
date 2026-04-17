@@ -76,7 +76,11 @@ from vllm.config.model import (
 from vllm.config.multimodal import MMCacheType, MMEncoderTPMode
 from vllm.config.observability import DetailedTraceModules
 from vllm.config.parallel import DistributedExecutorBackend, ExpertPlacementStrategy
-from vllm.config.scheduler import SchedulerPolicy
+from vllm.config.scheduler import (
+    LyapunovAdmissionPolicy,
+    LyapunovPreemptMode,
+    SchedulerPolicy,
+)
 from vllm.config.utils import get_field
 from vllm.config.vllm import OptimizationLevel
 from vllm.logger import init_logger, suppress_logging
@@ -525,6 +529,10 @@ class EngineArgs:
     lyapunov_V: float = SchedulerConfig.lyapunov_V
     lyapunov_epsilon: float = SchedulerConfig.lyapunov_epsilon
     lyapunov_target_ratio: float = SchedulerConfig.lyapunov_target_ratio
+    lyapunov_admission: LyapunovAdmissionPolicy = SchedulerConfig.lyapunov_admission
+    lyapunov_preempt_mode: LyapunovPreemptMode = (
+        SchedulerConfig.lyapunov_preempt_mode
+    )
 
     pooler_config: PoolerConfig | None = ModelConfig.pooler_config
     compilation_config: CompilationConfig = get_field(VllmConfig, "compilation_config")
@@ -1098,6 +1106,13 @@ class EngineArgs:
             "--lyapunov-target-ratio", **scheduler_kwargs["lyapunov_target_ratio"]
         )
         scheduler_group.add_argument(
+            "--lyapunov-admission", **scheduler_kwargs["lyapunov_admission"]
+        )
+        scheduler_group.add_argument(
+            "--lyapunov-preempt-mode",
+            **scheduler_kwargs["lyapunov_preempt_mode"],
+        )
+        scheduler_group.add_argument(
             "--disable-hybrid-kv-cache-manager",
             **scheduler_kwargs["disable_hybrid_kv_cache_manager"],
         )
@@ -1615,6 +1630,8 @@ class EngineArgs:
             lyapunov_V=self.lyapunov_V,
             lyapunov_epsilon=self.lyapunov_epsilon,
             lyapunov_target_ratio=self.lyapunov_target_ratio,
+            lyapunov_admission=self.lyapunov_admission,
+            lyapunov_preempt_mode=self.lyapunov_preempt_mode,
         )
 
         if not model_config.is_multimodal_model and self.default_mm_loras:

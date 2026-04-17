@@ -20,7 +20,9 @@ if TYPE_CHECKING:
 logger = init_logger(__name__)
 
 RunnerType = Literal["generate", "pooling", "draft"]
-SchedulerPolicy = Literal["fcfs", "priority"]
+SchedulerPolicy = Literal["fcfs", "priority", "lyapunov", "vtc"]
+LyapunovAdmissionPolicy = Literal["none", "lyapunov"]
+LyapunovPreemptMode = Literal["none", "weight", "lyapunov"]
 
 
 @config
@@ -105,7 +107,10 @@ class SchedulerConfig:
     - "fcfs" means first come first served, i.e. requests are handled in order
     of arrival.\n
     - "priority" means requests are handled based on given priority (lower
-    value means earlier handling) and time of arrival deciding any ties)."""
+    value means earlier handling) and time of arrival deciding any ties).\n
+    - "lyapunov" means requests are handled based on Lyapunov priority.\n
+    - "vtc" means requests are handled based on per-client served-token
+    fairness."""
 
     disable_chunked_mm_input: bool = False
     """If set to true and chunked prefill is enabled, we do not want to
@@ -151,6 +156,19 @@ class SchedulerConfig:
 
     lyapunov_target_ratio: float = Field(default=0.9, ge=0.0, le=1.0)
     """Target KV cache occupancy ratio for Lyapunov scheduling."""
+
+    lyapunov_admission: LyapunovAdmissionPolicy = "none"
+    (
+        "Admission control policy for waiting queue. 'none': no admission control. "
+        "'lyapunov': use Lyapunov weight to filter requests."
+    )
+
+    lyapunov_preempt_mode: LyapunovPreemptMode = "none"
+    (
+        "Preemption mode for running queue. 'none': no active preemption. "
+        "'weight': preempt lowest weight first. 'lyapunov': preempt when "
+        "Lyapunov priority < 0."
+    )
 
     @staticmethod
     def default_factory(**kwargs):

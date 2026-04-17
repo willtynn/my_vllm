@@ -142,8 +142,11 @@ class Scheduler(SchedulerInterface):
         self.V = self.scheduler_config.lyapunov_V
         self.epsilon = self.scheduler_config.lyapunov_epsilon
         self.target_ratio = self.scheduler_config.lyapunov_target_ratio
+        self.lyapunov_admission = self.scheduler_config.lyapunov_admission
+        self.lyapunov_preempt_mode = self.scheduler_config.lyapunov_preempt_mode
         self.z_t = 0.0
-        self.use_lyapunov = self.V > 0
+        # VTC: cumulative served token count per client.
+        self.client_served_tokens: dict[str, float] = defaultdict(float)
         self.dcp_world_size = vllm_config.parallel_config.decode_context_parallel_size
         self.pcp_world_size = vllm_config.parallel_config.prefill_context_parallel_size
 
@@ -260,39 +263,34 @@ class Scheduler(SchedulerInterface):
         lyapunov_drift = self.epsilon * (
             total_occupancy_ratio - self.target_ratio
         )
-        if self.kv_cache_manager.usage < self.target_ratio:
-            self.z_t = 0
-        else:
-            self.z_t = max(self.z_t + lyapunov_drift, 0.0)
-        print(self.kv_cache_manager.usage, self.z_t)
+        # self.z_t = max(self.z_t + lyapunov_drift, 0.0)
+        self.z_t = 0
         # waiting_requests = list(self.waiting)
-        # print(total_occupancy_ratio, self.z_t)
-        if self.use_lyapunov and self.z_t > 0:
+        if self.policy == SchedulingPolicy.LYAPUNOV:
             for request in itertools.chain(self.running):
                 occupancy_token = max(request.num_prompt_tokens, request.num_tokens)
                 request.priority = (
                     self.V
                     * getattr(request, "utility_weight", 1.0)
-                    * (request.num_tokens)
+                    * request.num_tokens
                 ) - (self.z_t * occupancy_token)
-        elif self.z_t == 0:
-            if len(self.running) > 0 and self.running[0].priority == getattr(self.running[0], "utility_weight", 1.0):
-                for request in itertools.chain(self.running):
-                    request.priority = getattr(request, "utility_weight", 1.0)
-            # list.sort(self.running)
+            # self.running.sort(key=lambda r: r.priority, reverse=True)
             # if self.policy == SchedulingPolicy.PRIORITY and waiting_requests:
             #     reordered_waiting = create_request_queue(self.policy)
             #     for request in waiting_requests:
             #         reordered_waiting.add_request(request)
             #     self.waiting = reordered_waiting
+        elif self.policy == SchedulingPolicy.VTC:
+            for request in self.running:
+                client_id = getattr(request, "client_id", "default")
+                served = self.client_served_tokens[client_id]
+                request.priority = -served
 
         # First, schedule the RUNNING requests.
         req_index = 0
         while req_index < len(self.running) and token_budget > 0:
             request = self.running[req_index]
-            # print(request.priority)
-            if self.use_lyapunov and request.priority < 0:
-                # self.finished_req_ids.add(request.request_id)
+            if self.lyapunov_preempt_mode == "lyapunov" and request.priority < 0:
                 request.priority = request.utility_weight
                 self.running.pop(req_index)
                 self._preempt_request(request, scheduled_timestamp)
@@ -379,7 +377,11 @@ class Scheduler(SchedulerInterface):
 
                     # The request cannot be scheduled.
                     # Preempt the lowest-priority request.
-                    if self.policy == SchedulingPolicy.PRIORITY:
+                    if self.policy in (
+                        SchedulingPolicy.PRIORITY,
+                        SchedulingPolicy.LYAPUNOV,
+                        SchedulingPolicy.VTC,
+                    ):
                         preempted_req = max(
                             self.running,
                             key=lambda r: (-r.priority, r.arrival_time),
@@ -611,6 +613,18 @@ class Scheduler(SchedulerInterface):
                         if num_new_tokens == 0:
                             # The request cannot be scheduled.
                             break
+
+                    if self.lyapunov_admission == "lyapunov" and self.z_t > 0:
+                        w_i = (
+                            self.V
+                            * getattr(request, "utility_weight", 1.0)
+                            * num_new_tokens
+                            - self.z_t * request.num_prompt_tokens
+                        )
+                        if w_i < 0:
+                            self.waiting.pop_request()
+                            skipped_waiting_requests.prepend_request(request)
+                            continue
 
                 # Handles an edge case when P/D Disaggregation
                 # is used with Spec Decoding where an
@@ -1143,6 +1157,7 @@ class Scheduler(SchedulerInterface):
         # to avoid expensive operations inside the loop.
         stopped_running_reqs: set[Request] = set()
         stopped_preempted_reqs: set[Request] = set()
+        scheduled_requests: dict[str, Request] = {}
         for req_id, num_tokens_scheduled in num_scheduled_tokens.items():
             assert num_tokens_scheduled > 0
             if failed_kv_load_req_ids and req_id in failed_kv_load_req_ids:
@@ -1155,6 +1170,7 @@ class Scheduler(SchedulerInterface):
                 # in pipeline parallelism).
                 continue
 
+            scheduled_requests[req_id] = request
             req_index = model_runner_output.req_id_to_index[req_id]
             generated_token_ids = (
                 sampled_token_ids[req_index] if sampled_token_ids else []
@@ -1248,6 +1264,14 @@ class Scheduler(SchedulerInterface):
             else:
                 # Invariant: EngineCore returns no partial prefill outputs.
                 assert not prompt_logprobs_tensors
+
+        # VTC: accumulate served token count per client.
+        if self.policy == SchedulingPolicy.VTC:
+            for req_id, num_tokens_scheduled in num_scheduled_tokens.items():
+                request = scheduled_requests.get(req_id)
+                if request is not None:
+                    client_id = getattr(request, "client_id", "default")
+                    self.client_served_tokens[client_id] += num_tokens_scheduled
 
         # Remove the stopped requests from the running and waiting queues.
         if stopped_running_reqs:
