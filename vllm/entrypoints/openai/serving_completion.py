@@ -230,7 +230,6 @@ class OpenAIServingCompletion(OpenAIServing):
                         lora_request=lora_request,
                         trace_headers=trace_headers,
                         priority=request.priority,
-                        utility_weight=request.utility_weight,
                     )
 
                     generator = self.engine_client.generate(

@@ -72,7 +72,6 @@ class EngineCoreRequest(
     # a wave finished notification is received.
     current_wave: int = 0
     priority: int = 0
-    utility_weight: float = 1.0
 
     trace_headers: Mapping[str, str] | None = None
 
@@ -103,13 +102,19 @@ class EngineCoreEvent(msgspec.Struct):
 
     type: EngineCoreEventType
     timestamp: float
+    recompute_tokens: int = 0
+    preemption_reason: str | None = None
 
     @classmethod
     def new_event(
-        cls, event_type: EngineCoreEventType, timestamp: float | None = None
+        cls,
+        event_type: EngineCoreEventType,
+        timestamp: float | None = None,
+        recompute_tokens: int = 0,
+        preemption_reason: str | None = None,
     ) -> "EngineCoreEvent":
         timestamp = time.monotonic() if timestamp is None else timestamp
-        return cls(event_type, timestamp)
+        return cls(event_type, timestamp, recompute_tokens, preemption_reason)
 
 
 class EngineCoreOutput(

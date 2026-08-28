@@ -42,14 +42,12 @@ class Request:
         lora_request: Optional["LoRARequest"] = None,
         cache_salt: str | None = None,
         priority: int = 0,
-        utility_weight: float = 1.0,
         trace_headers: Mapping[str, str] | None = None,
         block_hasher: Callable[["Request"], list["BlockHash"]] | None = None,
     ) -> None:
         self.request_id = request_id
         self.client_index = client_index
         self.priority = priority
-        self.utility_weight = utility_weight
         self.sampling_params = sampling_params
         self.pooling_params = pooling_params
         # Because of LoRA, the eos token id can be different for each request.
@@ -128,6 +126,12 @@ class Request:
         # The number of requests being preempted by the scheduler
         self.num_preemptions = 0
 
+        # High-water mark used to distinguish recomputation from new useful
+        # progress after a preemption. It is measurement state, not a
+        # per-request scheduling signal.
+        self.recompute_frontier = 0
+        self.useful_progress_tokens = 0
+
         # The number of tokens that have been computed remotely.
         self.num_external_computed_tokens = 0
 
@@ -158,7 +162,6 @@ class Request:
             lora_request=request.lora_request,
             cache_salt=request.cache_salt,
             priority=request.priority,
-            utility_weight=request.utility_weight,
             trace_headers=request.trace_headers,
             block_hasher=block_hasher,
         )
@@ -221,8 +224,17 @@ class Request:
         self,
         event_type: EngineCoreEventType,
         timestamp: float | None = None,
+        recompute_tokens: int = 0,
+        preemption_reason: str | None = None,
     ) -> None:
-        self.events.append(EngineCoreEvent.new_event(event_type, timestamp))
+        self.events.append(
+            EngineCoreEvent.new_event(
+                event_type,
+                timestamp,
+                recompute_tokens,
+                preemption_reason,
+            )
+        )
 
     def take_events(self) -> list[EngineCoreEvent] | None:
         if not self.events:

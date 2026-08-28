@@ -76,11 +76,7 @@ from vllm.config.model import (
 from vllm.config.multimodal import MMCacheType, MMEncoderTPMode
 from vllm.config.observability import DetailedTraceModules
 from vllm.config.parallel import DistributedExecutorBackend, ExpertPlacementStrategy
-from vllm.config.scheduler import (
-    LyapunovAdmissionPolicy,
-    LyapunovPreemptMode,
-    SchedulerPolicy,
-)
+from vllm.config.scheduler import SchedulerPolicy
 from vllm.config.utils import get_field
 from vllm.config.vllm import OptimizationLevel
 from vllm.logger import init_logger, suppress_logging
@@ -525,14 +521,29 @@ class EngineArgs:
         ObservabilityConfig.enable_layerwise_nvtx_tracing
     )
     scheduling_policy: SchedulerPolicy = SchedulerConfig.policy
-    scheduler_cls: str | type[object] | None = SchedulerConfig.scheduler_cls
-    lyapunov_V: float = SchedulerConfig.lyapunov_V
-    lyapunov_epsilon: float = SchedulerConfig.lyapunov_epsilon
-    lyapunov_target_ratio: float = SchedulerConfig.lyapunov_target_ratio
-    lyapunov_admission: LyapunovAdmissionPolicy = SchedulerConfig.lyapunov_admission
-    lyapunov_preempt_mode: LyapunovPreemptMode = (
-        SchedulerConfig.lyapunov_preempt_mode
+    lyraserve_tail_variant: str = SchedulerConfig.lyraserve_tail_variant
+    lyraserve_tail_admission_upper_ratio: float = (
+        SchedulerConfig.lyraserve_tail_admission_upper_ratio
     )
+    lyraserve_tail_bin_size: int = SchedulerConfig.lyraserve_tail_bin_size
+    lyraserve_tail_boost_gamma: float = SchedulerConfig.lyraserve_tail_boost_gamma
+    lyraserve_tail_token_time_s: float = SchedulerConfig.lyraserve_tail_token_time_s
+    lyraserve_tail_z_drain_ratio: float = SchedulerConfig.lyraserve_tail_z_drain_ratio
+    lyraserve_tail_z_gain: float = SchedulerConfig.lyraserve_tail_z_gain
+    baseline_signal_source: str = SchedulerConfig.baseline_signal_source
+    baseline_ema_alpha: float = SchedulerConfig.baseline_ema_alpha
+    baseline_sjf_aging_seconds: float = SchedulerConfig.baseline_sjf_aging_seconds
+    baseline_aimd_utilization_low: float = SchedulerConfig.baseline_aimd_utilization_low
+    baseline_aimd_utilization_high: float = (
+        SchedulerConfig.baseline_aimd_utilization_high
+    )
+    baseline_aimd_additive_increase: int = (
+        SchedulerConfig.baseline_aimd_additive_increase
+    )
+    baseline_aimd_multiplicative_decrease: float = (
+        SchedulerConfig.baseline_aimd_multiplicative_decrease
+    )
+    scheduler_cls: str | type[object] | None = SchedulerConfig.scheduler_cls
 
     pooler_config: PoolerConfig | None = ModelConfig.pooler_config
     compilation_config: CompilationConfig = get_field(VllmConfig, "compilation_config")
@@ -1084,6 +1095,62 @@ class EngineArgs:
             "--scheduling-policy", **scheduler_kwargs["policy"]
         )
         scheduler_group.add_argument(
+            "--lyraserve-tail-variant",
+            **scheduler_kwargs["lyraserve_tail_variant"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-admission-upper-ratio",
+            **scheduler_kwargs["lyraserve_tail_admission_upper_ratio"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-bin-size",
+            **scheduler_kwargs["lyraserve_tail_bin_size"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-boost-gamma",
+            **scheduler_kwargs["lyraserve_tail_boost_gamma"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-token-time-s",
+            **scheduler_kwargs["lyraserve_tail_token_time_s"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-z-drain-ratio",
+            **scheduler_kwargs["lyraserve_tail_z_drain_ratio"],
+        )
+        scheduler_group.add_argument(
+            "--lyraserve-tail-z-gain",
+            **scheduler_kwargs["lyraserve_tail_z_gain"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-signal-source",
+            **scheduler_kwargs["baseline_signal_source"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-ema-alpha",
+            **scheduler_kwargs["baseline_ema_alpha"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-sjf-aging-seconds",
+            **scheduler_kwargs["baseline_sjf_aging_seconds"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-aimd-utilization-low",
+            **scheduler_kwargs["baseline_aimd_utilization_low"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-aimd-utilization-high",
+            **scheduler_kwargs["baseline_aimd_utilization_high"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-aimd-additive-increase",
+            **scheduler_kwargs["baseline_aimd_additive_increase"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-aimd-multiplicative-decrease",
+            **scheduler_kwargs["baseline_aimd_multiplicative_decrease"],
+        )
+        scheduler_group.add_argument(
             "--enable-chunked-prefill",
             **{
                 **scheduler_kwargs["enable_chunked_prefill"],
@@ -1095,22 +1162,6 @@ class EngineArgs:
         )
         scheduler_group.add_argument(
             "--scheduler-cls", **scheduler_kwargs["scheduler_cls"]
-        )
-        scheduler_group.add_argument(
-            "--lyapunov-V", **scheduler_kwargs["lyapunov_V"]
-        )
-        scheduler_group.add_argument(
-            "--lyapunov-epsilon", **scheduler_kwargs["lyapunov_epsilon"]
-        )
-        scheduler_group.add_argument(
-            "--lyapunov-target-ratio", **scheduler_kwargs["lyapunov_target_ratio"]
-        )
-        scheduler_group.add_argument(
-            "--lyapunov-admission", **scheduler_kwargs["lyapunov_admission"]
-        )
-        scheduler_group.add_argument(
-            "--lyapunov-preempt-mode",
-            **scheduler_kwargs["lyapunov_preempt_mode"],
         )
         scheduler_group.add_argument(
             "--disable-hybrid-kv-cache-manager",
@@ -1620,6 +1671,24 @@ class EngineArgs:
             is_multimodal_model=model_config.is_multimodal_model,
             is_encoder_decoder=model_config.is_encoder_decoder,
             policy=self.scheduling_policy,
+            lyraserve_tail_variant=self.lyraserve_tail_variant,
+            lyraserve_tail_admission_upper_ratio=(
+                self.lyraserve_tail_admission_upper_ratio
+            ),
+            lyraserve_tail_bin_size=self.lyraserve_tail_bin_size,
+            lyraserve_tail_boost_gamma=self.lyraserve_tail_boost_gamma,
+            lyraserve_tail_token_time_s=self.lyraserve_tail_token_time_s,
+            lyraserve_tail_z_drain_ratio=self.lyraserve_tail_z_drain_ratio,
+            lyraserve_tail_z_gain=self.lyraserve_tail_z_gain,
+            baseline_signal_source=self.baseline_signal_source,
+            baseline_ema_alpha=self.baseline_ema_alpha,
+            baseline_sjf_aging_seconds=self.baseline_sjf_aging_seconds,
+            baseline_aimd_utilization_low=self.baseline_aimd_utilization_low,
+            baseline_aimd_utilization_high=self.baseline_aimd_utilization_high,
+            baseline_aimd_additive_increase=self.baseline_aimd_additive_increase,
+            baseline_aimd_multiplicative_decrease=(
+                self.baseline_aimd_multiplicative_decrease
+            ),
             scheduler_cls=self.scheduler_cls,
             max_num_partial_prefills=self.max_num_partial_prefills,
             max_long_partial_prefills=self.max_long_partial_prefills,
@@ -1627,11 +1696,6 @@ class EngineArgs:
             disable_hybrid_kv_cache_manager=self.disable_hybrid_kv_cache_manager,
             async_scheduling=self.async_scheduling,
             stream_interval=self.stream_interval,
-            lyapunov_V=self.lyapunov_V,
-            lyapunov_epsilon=self.lyapunov_epsilon,
-            lyapunov_target_ratio=self.lyapunov_target_ratio,
-            lyapunov_admission=self.lyapunov_admission,
-            lyapunov_preempt_mode=self.lyapunov_preempt_mode,
         )
 
         if not model_config.is_multimodal_model and self.default_mm_loras:

@@ -172,7 +172,16 @@ class SchedulerStats:
     current_wave: int = 0
 
     kv_cache_usage: float = 0.0
-    z_t: float = 0.0
+    capacity_preemptions: int = 0
+    capacity_recompute_tokens: int = 0
+    pressure_admission_deferrals: int = 0
+    recompute_arrival_tokens: int = 0
+    recomputed_tokens: int = 0
+    useful_progress_tokens: int = 0
+    recompute_virtual_queue: float = 0.0
+    max_recompute_virtual_queue: float = 0.0
+    invalidation_to_useful_ratio: float = 0.0
+    recompute_amplification_ratio: float = 1.0
 
     prefix_cache_stats: PrefixCacheStats = field(default_factory=PrefixCacheStats)
     connector_prefix_cache_stats: PrefixCacheStats | None = None
@@ -202,6 +211,10 @@ class RequestStateStats:
     scheduled_ts: float = 0.0
     first_token_ts: float = 0.0
     last_token_ts: float = 0.0
+    last_preempted_ts: float = 0.0
+    requeue_time: float = 0.0
+    num_preemptions: int = 0
+    recompute_tokens: int = 0
 
     # first token latency
     first_token_latency: float = 0.0
@@ -226,6 +239,9 @@ class FinishedRequestStats:
     mean_time_per_output_token: float = 0.0
     is_corrupted: bool = False
     num_cached_tokens: int = 0
+    requeue_time: float = 0.0
+    num_preemptions: int = 0
+    recompute_tokens: int = 0
 
 
 class IterationStats:
@@ -321,9 +337,17 @@ class IterationStats:
             elif event.type == EngineCoreEventType.SCHEDULED:
                 if req_stats.scheduled_ts == 0.0:  # ignore preemptions
                     req_stats.scheduled_ts = event.timestamp
+                if req_stats.last_preempted_ts > 0.0:
+                    req_stats.requeue_time += max(
+                        event.timestamp - req_stats.last_preempted_ts, 0.0
+                    )
+                    req_stats.last_preempted_ts = 0.0
                 lora_states.request_running(req_id, lora_name)
             elif event.type == EngineCoreEventType.PREEMPTED:
                 self.num_preempted_reqs += 1
+                req_stats.last_preempted_ts = event.timestamp
+                req_stats.num_preemptions += 1
+                req_stats.recompute_tokens += event.recompute_tokens
                 lora_states.request_waiting(req_id, lora_name)
 
     def update_from_finished_request(
@@ -371,6 +395,9 @@ class IterationStats:
             mean_time_per_output_token=mean_time_per_output_token,
             is_corrupted=req_stats.is_corrupted,
             num_cached_tokens=num_cached_tokens,
+            requeue_time=req_stats.requeue_time,
+            num_preemptions=req_stats.num_preemptions,
+            recompute_tokens=req_stats.recompute_tokens,
         )
         self.finished_requests.append(finished_req)
 

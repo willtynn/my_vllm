@@ -1,0 +1,103 @@
+# Authoritative F1 execution parameters. Keep values unchanged unless the
+# corresponding model, GPU, workload calibration, or method is intentionally
+# changed. Command-line runs do not override these parameters.
+# .venv/bin/python benchmarks/lyraserve_tail/run_f1_baselines.py \
+#   --config benchmarks/lyraserve_tail/f1_config.yaml \
+#   --trace azure=benchmark_results/admission_z/workloads/azure_conv_dynamic.jsonl \
+#   --output-dir benchmark_results/4090/f1
+schema_version: 1
+model: Qwen/Qwen3-0.6B
+
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8000
+  # null inherits CUDA_VISIBLE_DEVICES from the launching shell.
+  cuda_visible_devices: null
+  startup_timeout_s: 600
+  args:
+    block_size: 16
+    num_gpu_blocks_override: 1025
+    gpu_memory_utilization: 0.9
+    tensor_parallel_size: 1
+    max_model_len: 8192
+    dtype: float16
+    max_num_seqs: 32
+    max_num_batched_tokens: 2048
+    long_prefill_token_threshold: 512
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+
+replay:
+  token_id: 42
+  timeout_s: 3600
+  metrics_sample_interval_s: 0.5
+  warmup_requests: 60
+  ttft_slo_s: null
+  ttlt_slo_s: null
+
+calibration:
+  qps: [1, 2, 4, 8]
+  requests: 1000
+  warmup_requests: 100
+  repetitions: 1
+  seed: 0
+
+experiment:
+  repetitions: 1
+  treatments:
+    - fcfs
+    - sjf
+    - instant_utilization
+    - instant_debt
+    - ema_utilization
+    - concur_aimd
+    - reactive_preemption
+    - full
+
+treatments:
+  fcfs:
+    scheduling_policy: fcfs
+
+  sjf:
+    scheduling_policy: sjf
+    args:
+      baseline_sjf_aging_seconds: 30.0
+
+  instant_utilization:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: instantaneous_utilization
+      lyraserve_tail_admission_upper_ratio: 0.82
+
+  instant_debt:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: instantaneous_debt
+      lyraserve_tail_admission_upper_ratio: 0.82
+
+  ema_utilization:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: ema_utilization
+      baseline_ema_alpha: 0.2
+      lyraserve_tail_admission_upper_ratio: 0.82
+
+  concur_aimd:
+    scheduling_policy: concur_aimd
+    args:
+      baseline_aimd_utilization_low: 0.6
+      baseline_aimd_utilization_high: 0.9
+      baseline_aimd_additive_increase: 1
+      baseline_aimd_multiplicative_decrease: 0.5
+
+  reactive_preemption:
+    scheduling_policy: reactive_preemption
+
+  full:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.82
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1.0

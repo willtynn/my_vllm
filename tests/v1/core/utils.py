@@ -55,6 +55,21 @@ def create_scheduler(
     async_scheduling: bool = False,
     use_ec_connector: bool = False,
     ec_role: str | None = None,
+    policy: str = "fcfs",
+    lyraserve_tail_admission_upper_ratio: float = 0.82,
+    lyraserve_tail_bin_size: int = 256,
+    lyraserve_tail_boost_gamma: float = 0.001,
+    lyraserve_tail_token_time_s: float = 0.001,
+    lyraserve_tail_z_drain_ratio: float = 0.1,
+    lyraserve_tail_z_gain: float = 1.0,
+    lyraserve_tail_variant: str = "full",
+    baseline_signal_source: str = "instantaneous_utilization",
+    baseline_ema_alpha: float = 0.2,
+    baseline_sjf_aging_seconds: float = 30.0,
+    baseline_aimd_utilization_low: float = 0.6,
+    baseline_aimd_utilization_high: float = 0.9,
+    baseline_aimd_additive_increase: int = 1,
+    baseline_aimd_multiplicative_decrease: float = 0.5,
 ) -> Scheduler | AsyncScheduler:
     """Create scheduler under test.
 
@@ -87,6 +102,21 @@ def create_scheduler(
         enable_chunked_prefill=enable_chunked_prefill,
         async_scheduling=async_scheduling,
         is_encoder_decoder=model_config.is_encoder_decoder,
+        policy=policy,
+        lyraserve_tail_admission_upper_ratio=lyraserve_tail_admission_upper_ratio,
+        lyraserve_tail_bin_size=lyraserve_tail_bin_size,
+        lyraserve_tail_boost_gamma=lyraserve_tail_boost_gamma,
+        lyraserve_tail_token_time_s=lyraserve_tail_token_time_s,
+        lyraserve_tail_z_drain_ratio=lyraserve_tail_z_drain_ratio,
+        lyraserve_tail_z_gain=lyraserve_tail_z_gain,
+        lyraserve_tail_variant=lyraserve_tail_variant,
+        baseline_signal_source=baseline_signal_source,
+        baseline_ema_alpha=baseline_ema_alpha,
+        baseline_sjf_aging_seconds=baseline_sjf_aging_seconds,
+        baseline_aimd_utilization_low=baseline_aimd_utilization_low,
+        baseline_aimd_utilization_high=baseline_aimd_utilization_high,
+        baseline_aimd_additive_increase=baseline_aimd_additive_increase,
+        baseline_aimd_multiplicative_decrease=(baseline_aimd_multiplicative_decrease),
     )
     # Cache config, optionally force APC
     cache_config = CacheConfig(

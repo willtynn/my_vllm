@@ -454,7 +454,6 @@ class OpenAIServingResponses(OpenAIServing):
                     context=context,
                     lora_request=lora_request,
                     priority=request.priority,
-                    utility_weight=getattr(request, "utility_weight", 1.0),
                     trace_headers=trace_headers,
                 )
                 generators.append(generator)

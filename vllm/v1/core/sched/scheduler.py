@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 import itertools
+import math
 import time
 from collections import defaultdict
 from collections.abc import Iterable
@@ -138,15 +139,46 @@ class Scheduler(SchedulerInterface):
         assert num_gpu_blocks is not None and num_gpu_blocks > 0
 
         self.block_size = block_size
-        self.total_capacity = self.cache_config.num_gpu_blocks * self.block_size
-        self.V = self.scheduler_config.lyapunov_V
-        self.epsilon = self.scheduler_config.lyapunov_epsilon
-        self.target_ratio = self.scheduler_config.lyapunov_target_ratio
-        self.lyapunov_admission = self.scheduler_config.lyapunov_admission
-        self.lyapunov_preempt_mode = self.scheduler_config.lyapunov_preempt_mode
-        self.z_t = 0.0
-        # VTC: cumulative served token count per client.
-        self.client_served_tokens: dict[str, float] = defaultdict(float)
+        self.total_kv_blocks = max(num_gpu_blocks - 1, 1)
+        self.lyraserve_tail_admission_upper_ratio = (
+            self.scheduler_config.lyraserve_tail_admission_upper_ratio
+        )
+        self.lyraserve_tail_z_drain_ratio = (
+            self.scheduler_config.lyraserve_tail_z_drain_ratio
+        )
+        self.lyraserve_tail_z_gain = self.scheduler_config.lyraserve_tail_z_gain
+        self.lyraserve_tail_variant = self.scheduler_config.lyraserve_tail_variant
+        self.baseline_signal_source = self.scheduler_config.baseline_signal_source
+        self.baseline_ema_alpha = self.scheduler_config.baseline_ema_alpha
+        self.baseline_sjf_aging_seconds = (
+            self.scheduler_config.baseline_sjf_aging_seconds
+        )
+        self.baseline_aimd_utilization_low = (
+            self.scheduler_config.baseline_aimd_utilization_low
+        )
+        self.baseline_aimd_utilization_high = (
+            self.scheduler_config.baseline_aimd_utilization_high
+        )
+        self.baseline_aimd_additive_increase = (
+            self.scheduler_config.baseline_aimd_additive_increase
+        )
+        self.baseline_aimd_multiplicative_decrease = (
+            self.scheduler_config.baseline_aimd_multiplicative_decrease
+        )
+        self.ema_kv_usage: float | None = None
+        self.aimd_concurrency_window = self.max_num_running_reqs
+        self.capacity_preemptions = 0
+        self.capacity_recompute_tokens = 0
+        self.pressure_admission_deferrals = 0
+        self.recompute_arrival_tokens = 0
+        self.recomputed_tokens = 0
+        self.useful_progress_tokens = 0
+        # Z(t+1) = [Z(t) + A(t) - eta * P(t)]^+.  Native FCFS updates Z as
+        # an observer; only LyraServe-Tail consumes it in scheduling actions.
+        self.recompute_virtual_queue = 0.0
+        self.max_recompute_virtual_queue = 0.0
+        self._virtual_queue_last_arrivals = 0
+        self._virtual_queue_last_useful_progress = 0
         self.dcp_world_size = vllm_config.parallel_config.decode_context_parallel_size
         self.pcp_world_size = vllm_config.parallel_config.prefill_context_parallel_size
 
@@ -159,6 +191,15 @@ class Scheduler(SchedulerInterface):
             raise ValueError(
                 f"Unknown scheduling policy: {self.scheduler_config.policy}"
             ) from e
+        self.use_lyraserve_tail = self.policy == SchedulingPolicy.LYRASERVE_TAIL
+        variant = self.lyraserve_tail_variant
+        self.use_dynamic_priority = self.policy in (SchedulingPolicy.SJF,)
+        self.use_signal_admission = self.policy == SchedulingPolicy.PRESSURE_ONLY
+        self.use_aimd_admission = self.policy == SchedulingPolicy.CONCUR_AIMD
+        self.use_pressure_admission = self.use_signal_admission or (
+            self.use_lyraserve_tail and variant != "no_admission"
+        )
+        self.use_z_feedback = self.use_lyraserve_tail and variant != "no_z"
         # Priority queues for requests.
         self.waiting = create_request_queue(self.policy)
         self.running: list[Request] = []
@@ -222,6 +263,236 @@ class Scheduler(SchedulerInterface):
         self.use_pp = self.parallel_config.pipeline_parallel_size > 1
         self.use_v2_model_runner = envs.VLLM_USE_V2_MODEL_RUNNER
 
+    def _request_allocated_block_count(self, request: Request) -> int:
+        blocks = self.kv_cache_manager.get_blocks(request.request_id).blocks
+        return max((len(group) for group in blocks), default=0)
+
+    def _select_capacity_preemption_victim(self) -> Request:
+        """Select a victim according to the configured capacity policy."""
+        if self.policy in (
+            SchedulingPolicy.PRIORITY,
+            SchedulingPolicy.SJF,
+        ):
+            return max(
+                self.running,
+                key=lambda request: (request.priority, request.arrival_time),
+            )
+        if self.policy == SchedulingPolicy.REACTIVE_PREEMPTION:
+            return min(
+                self.running,
+                key=lambda request: (
+                    self._request_allocated_block_count(request),
+                    -request.arrival_time,
+                    request.request_id,
+                ),
+            )
+        return self.running[-1]
+
+    def _estimate_running_growth_demand_blocks(self) -> int:
+        """Reserve only blocks that a live request can cross into next step."""
+        growth_blocks = 0
+        remaining_budget = self.max_num_scheduled_tokens
+        for request in self.running:
+            if remaining_budget == 0:
+                break
+            pending_tokens = max(
+                request.num_tokens_with_spec
+                + request.num_output_placeholders
+                - request.num_computed_tokens,
+                0,
+            )
+            if pending_tokens == 0:
+                continue
+            threshold = self.scheduler_config.long_prefill_token_threshold
+            if 0 < threshold < pending_tokens:
+                pending_tokens = threshold
+            next_step_tokens = min(pending_tokens, remaining_budget)
+            remaining_budget -= next_step_tokens
+            required_blocks = math.ceil(
+                (
+                    request.num_computed_tokens
+                    + next_step_tokens
+                    + self.num_lookahead_tokens
+                )
+                / self.block_size
+            )
+            allocated_blocks = self._request_allocated_block_count(request)
+            growth_blocks += max(required_blocks - allocated_blocks, 0)
+        return growth_blocks
+
+    def _scheduler_priority(self, request: Request, now: float) -> float:
+        """Return the smaller-is-better key for the configured experiment."""
+        if self.policy == SchedulingPolicy.SJF:
+            oracle_size = request.num_prompt_tokens + request.max_tokens
+            waited_seconds = max(now - request.arrival_time, 0.0)
+            aging_credit = (
+                waited_seconds / self.baseline_sjf_aging_seconds * self.max_model_len
+            )
+            return float(max(oracle_size - aging_credit, 0.0))
+        return float(request.priority)
+
+    def _refresh_dynamic_waiting_queue(self, now: float) -> None:
+        waiting_requests = list(self.waiting)
+        refreshed_queue = create_request_queue(self.policy)
+        for request in waiting_requests:
+            request.priority = self._scheduler_priority(request, now)
+            refreshed_queue.add_request(request)
+        self.waiting = refreshed_queue
+
+    def _maybe_preempt_for_reordering(
+        self,
+        scheduled_timestamp: float,
+    ) -> Request | None:
+        """Admit a better queued job when all sequence slots are occupied."""
+        if (
+            not self.use_dynamic_priority
+            or not self.waiting
+            or len(self.running) < self.max_num_running_reqs
+        ):
+            return None
+        best_waiting = self.waiting.peek_request()
+        worst_running = max(
+            self.running,
+            key=lambda request: (
+                request.priority,
+                request.arrival_time,
+                request.request_id,
+            ),
+        )
+        if best_waiting.priority >= worst_running.priority:
+            return None
+        self.running.remove(worst_running)
+        self._preempt_request(
+            worst_running,
+            scheduled_timestamp,
+            reason="reorder",
+        )
+        return worst_running
+
+    def _record_cached_progress(
+        self,
+        request: Request,
+        restored_computed_tokens: int,
+    ) -> None:
+        """Advance the request high-water mark after a KV cache hit."""
+        request.recompute_frontier = max(
+            request.recompute_frontier, restored_computed_tokens
+        )
+
+    def _record_scheduled_progress(
+        self,
+        request: Request,
+        num_scheduled_tokens: int,
+    ) -> None:
+        """Classify scheduled work using the request's high-water frontier."""
+        new_position = request.num_computed_tokens + num_scheduled_tokens
+        useful = max(new_position - request.recompute_frontier, 0)
+        recomputed = num_scheduled_tokens - useful
+        self.recomputed_tokens += recomputed
+        if useful:
+            request.useful_progress_tokens += useful
+            self.useful_progress_tokens += useful
+        request.recompute_frontier = max(
+            request.recompute_frontier,
+            new_position,
+        )
+
+    def _update_recompute_virtual_queue(self) -> None:
+        arrivals = self.recompute_arrival_tokens - self._virtual_queue_last_arrivals
+        useful_progress = (
+            self.useful_progress_tokens - self._virtual_queue_last_useful_progress
+        )
+        self.recompute_virtual_queue = max(
+            self.recompute_virtual_queue
+            + arrivals
+            - self.lyraserve_tail_z_drain_ratio * useful_progress,
+            0.0,
+        )
+        self.max_recompute_virtual_queue = max(
+            self.max_recompute_virtual_queue,
+            self.recompute_virtual_queue,
+        )
+        self._virtual_queue_last_arrivals = self.recompute_arrival_tokens
+        self._virtual_queue_last_useful_progress = self.useful_progress_tokens
+
+    @property
+    def recompute_debt_backlog(self) -> int:
+        """Invalidated tokens that have not yet been recomputed."""
+        return max(self.recompute_arrival_tokens - self.recomputed_tokens, 0)
+
+    def _update_baseline_controllers(self) -> None:
+        usage = self.kv_cache_manager.usage
+        if self.use_signal_admission and (
+            self.baseline_signal_source == "ema_utilization"
+        ):
+            if self.ema_kv_usage is None:
+                self.ema_kv_usage = usage
+            else:
+                alpha = self.baseline_ema_alpha
+                self.ema_kv_usage = alpha * usage + (1.0 - alpha) * self.ema_kv_usage
+
+        if not self.use_aimd_admission:
+            return
+        if usage < self.baseline_aimd_utilization_low:
+            self.aimd_concurrency_window = min(
+                self.aimd_concurrency_window + self.baseline_aimd_additive_increase,
+                self.max_num_running_reqs,
+            )
+        elif usage > self.baseline_aimd_utilization_high:
+            self.aimd_concurrency_window = max(
+                math.floor(
+                    self.aimd_concurrency_window
+                    * self.baseline_aimd_multiplicative_decrease
+                ),
+                1,
+            )
+
+    def _normalized_admission_signal(self) -> float:
+        if self.use_z_feedback:
+            signal = self.recompute_virtual_queue
+        elif self.use_signal_admission:
+            if self.baseline_signal_source == "instantaneous_utilization":
+                return self.kv_cache_manager.usage
+            if self.baseline_signal_source == "instantaneous_debt":
+                signal = self.recompute_debt_backlog
+            else:
+                return (
+                    self.kv_cache_manager.usage
+                    if self.ema_kv_usage is None
+                    else self.ema_kv_usage
+                )
+        else:
+            return 0.0
+
+        capacity_tokens = max(self.total_kv_blocks * self.block_size, 1)
+        return signal / capacity_tokens
+
+    def _pressure_admission_permits(self, num_new_tokens: int) -> bool:
+        usage = self.kv_cache_manager.usage
+        base_upper = self.lyraserve_tail_admission_upper_ratio
+        upper = base_upper
+        if self.use_z_feedback or self.use_signal_admission:
+            capacity_tokens = max(self.total_kv_blocks * self.block_size, 1)
+            normalized_signal = self._normalized_admission_signal()
+            upper = base_upper / (1.0 + self.lyraserve_tail_z_gain * normalized_signal)
+            # Preserve liveness after a large burst: once existing work drains,
+            # at least one scheduler token budget can be admitted to make useful
+            # progress and drain Z further.
+            minimum_upper = min(
+                self.max_num_scheduled_tokens / capacity_tokens,
+                base_upper,
+            )
+            upper = max(upper, minimum_upper)
+        marginal_blocks = max(math.ceil(num_new_tokens / self.block_size), 1)
+        committed_ratio = (
+            usage
+            + (self._estimate_running_growth_demand_blocks() + marginal_blocks)
+            / self.total_kv_blocks
+        )
+        # The projected footprint is request-specific: a large request can be
+        # deferred while a later short request still fits below the target.
+        return committed_ratio <= upper
+
     def schedule(self) -> SchedulerOutput:
         # NOTE(woosuk) on the scheduling algorithm:
         # There's no "decoding phase" nor "prefill phase" in the scheduler.
@@ -250,52 +521,28 @@ class Scheduler(SchedulerInterface):
 
         # For logging.
         scheduled_timestamp = time.monotonic()
-        lyapunov_drift = 0.0
+        self._update_baseline_controllers()
 
-        # Pre-scheduling priority update based on global memory pressure.
-        total_occupancy_ratio = 0.0
-        if self.running:
-            total_occupancy_ratio = sum(
-                max(request.num_prompt_tokens, request.num_tokens)
-                / self.total_capacity
-                for request in self.running
-            )
-        lyapunov_drift = self.epsilon * (
-            total_occupancy_ratio - self.target_ratio
-        )
-        # self.z_t = max(self.z_t + lyapunov_drift, 0.0)
-        self.z_t = 0
-        # waiting_requests = list(self.waiting)
-        if self.policy == SchedulingPolicy.LYAPUNOV:
-            for request in itertools.chain(self.running):
-                occupancy_token = max(request.num_prompt_tokens, request.num_tokens)
-                request.priority = (
-                    self.V
-                    * getattr(request, "utility_weight", 1.0)
-                    * request.num_tokens
-                ) - (self.z_t * occupancy_token)
-            # self.running.sort(key=lambda r: r.priority, reverse=True)
-            # if self.policy == SchedulingPolicy.PRIORITY and waiting_requests:
-            #     reordered_waiting = create_request_queue(self.policy)
-            #     for request in waiting_requests:
-            #         reordered_waiting.add_request(request)
-            #     self.waiting = reordered_waiting
-        elif self.policy == SchedulingPolicy.VTC:
+        if self.use_dynamic_priority:
+            wall_now = time.time()
+            self._refresh_dynamic_waiting_queue(wall_now)
             for request in self.running:
-                client_id = getattr(request, "client_id", "default")
-                served = self.client_served_tokens[client_id]
-                request.priority = -served
+                request.priority = self._scheduler_priority(request, wall_now)
+            self.running.sort(
+                key=lambda request: (
+                    request.priority,
+                    request.arrival_time,
+                    request.request_id,
+                )
+            )
+            reordered_request = self._maybe_preempt_for_reordering(scheduled_timestamp)
+            if reordered_request is not None:
+                preempted_reqs.append(reordered_request)
 
         # First, schedule the RUNNING requests.
         req_index = 0
         while req_index < len(self.running) and token_budget > 0:
             request = self.running[req_index]
-            if self.lyapunov_preempt_mode == "lyapunov" and request.priority < 0:
-                request.priority = request.utility_weight
-                self.running.pop(req_index)
-                self._preempt_request(request, scheduled_timestamp)
-                preempted_reqs.append(request)
-                continue
 
             if (
                 request.num_output_placeholders > 0
@@ -377,41 +624,27 @@ class Scheduler(SchedulerInterface):
 
                     # The request cannot be scheduled.
                     # Preempt the lowest-priority request.
-                    if self.policy in (
-                        SchedulingPolicy.PRIORITY,
-                        SchedulingPolicy.LYAPUNOV,
-                        SchedulingPolicy.VTC,
-                    ):
-                        preempted_req = max(
-                            self.running,
-                            key=lambda r: (-r.priority, r.arrival_time),
+                    preempted_req = self._select_capacity_preemption_victim()
+                    self.running.remove(preempted_req)
+
+                    if preempted_req in scheduled_running_reqs:
+                        scheduled_running_reqs.remove(preempted_req)
+                        token_budget += num_scheduled_tokens[preempted_req.request_id]
+                        req_to_new_blocks.pop(preempted_req.request_id)
+                        num_scheduled_tokens.pop(preempted_req.request_id)
+                        scheduled_spec_decode_tokens.pop(preempted_req.request_id, None)
+                        preempted_encoder_inputs = scheduled_encoder_inputs.pop(
+                            preempted_req.request_id, None
                         )
-                        preempted_req.priority = preempted_req.utility_weight
-                        self.running.remove(preempted_req)
-                        if preempted_req in scheduled_running_reqs:
-                            scheduled_running_reqs.remove(preempted_req)
-                            token_budget += num_scheduled_tokens[
-                                preempted_req.request_id
-                            ]
-                            req_to_new_blocks.pop(preempted_req.request_id)
-                            num_scheduled_tokens.pop(preempted_req.request_id)
-                            scheduled_spec_decode_tokens.pop(
-                                preempted_req.request_id, None
+                        if preempted_encoder_inputs:
+                            # Restore encoder compute budget if the preempted
+                            # request had encoder inputs scheduled in this step.
+                            num_embeds_to_restore = sum(
+                                preempted_req.get_num_encoder_embeds(i)
+                                for i in preempted_encoder_inputs
                             )
-                            preempted_encoder_inputs = scheduled_encoder_inputs.pop(
-                                preempted_req.request_id, None
-                            )
-                            if preempted_encoder_inputs:
-                                # Restore encoder compute budget if the preempted
-                                # request had encoder inputs scheduled in this step.
-                                num_embeds_to_restore = sum(
-                                    preempted_req.get_num_encoder_embeds(i)
-                                    for i in preempted_encoder_inputs
-                                )
-                                encoder_compute_budget += num_embeds_to_restore
-                            req_index -= 1
-                    else:
-                        preempted_req = self.running.pop()
+                            encoder_compute_budget += num_embeds_to_restore
+                        req_index -= 1
 
                     self._preempt_request(preempted_req, scheduled_timestamp)
                     preempted_reqs.append(preempted_req)
@@ -482,7 +715,11 @@ class Scheduler(SchedulerInterface):
             while self.waiting and token_budget > 0:
                 if len(self.running) == self.max_num_running_reqs:
                     break
-
+                if (
+                    self.use_aimd_admission
+                    and len(self.running) >= self.aimd_concurrency_window
+                ):
+                    break
                 request = self.waiting.peek_request()
 
                 # KVTransfer: skip request if still waiting for remote kvs.
@@ -614,17 +851,14 @@ class Scheduler(SchedulerInterface):
                             # The request cannot be scheduled.
                             break
 
-                    if self.lyapunov_admission == "lyapunov" and self.z_t > 0:
-                        w_i = (
-                            self.V
-                            * getattr(request, "utility_weight", 1.0)
-                            * num_new_tokens
-                            - self.z_t * request.num_prompt_tokens
-                        )
-                        if w_i < 0:
-                            self.waiting.pop_request()
-                            skipped_waiting_requests.prepend_request(request)
-                            continue
+                    if self.use_pressure_admission and not (
+                        self._pressure_admission_permits(num_new_tokens)
+                    ):
+                        self.pressure_admission_deferrals += 1
+                        # Preserve FCFS admission order. If the head request is
+                        # not currently admissible, do not let later requests
+                        # bypass it during this scheduling step.
+                        break
 
                 # Handles an edge case when P/D Disaggregation
                 # is used with Spec Decoding where an
@@ -704,6 +938,7 @@ class Scheduler(SchedulerInterface):
                 num_scheduled_tokens[request.request_id] = num_new_tokens
                 token_budget -= num_new_tokens
                 request.status = RequestStatus.RUNNING
+                self._record_cached_progress(request, num_computed_tokens)
                 request.num_computed_tokens = num_computed_tokens
                 # Count the number of prefix cached tokens.
                 if request.num_cached_tokens < 0:
@@ -827,6 +1062,7 @@ class Scheduler(SchedulerInterface):
         self,
         request: Request,
         timestamp: float,
+        reason: str = "capacity",
     ) -> None:
         """Preempt a request and put it back to the waiting queue.
 
@@ -836,13 +1072,28 @@ class Scheduler(SchedulerInterface):
         assert request.status == RequestStatus.RUNNING, (
             "Only running requests can be preempted"
         )
+        request.recompute_frontier = max(
+            request.recompute_frontier, request.num_computed_tokens
+        )
+        recompute_arrival = max(request.num_computed_tokens, 0)
+        self.recompute_arrival_tokens += recompute_arrival
+        if reason == "capacity":
+            self.capacity_preemptions += 1
+            self.capacity_recompute_tokens += recompute_arrival
         self.kv_cache_manager.free(request)
         self.encoder_cache_manager.free(request)
         request.status = RequestStatus.PREEMPTED
         request.num_computed_tokens = 0
         request.num_preemptions += 1
         if self.log_stats:
-            request.record_event(EngineCoreEventType.PREEMPTED, timestamp)
+            request.record_event(
+                EngineCoreEventType.PREEMPTED,
+                timestamp,
+                recompute_tokens=recompute_arrival,
+                preemption_reason=reason,
+            )
+        if self.use_dynamic_priority:
+            request.priority = self._scheduler_priority(request, time.time())
 
         # Put the request back to the waiting queue.
         self.waiting.prepend_request(request)
@@ -863,6 +1114,7 @@ class Scheduler(SchedulerInterface):
         num_scheduled_tokens = scheduler_output.num_scheduled_tokens
         for req_id, num_scheduled_token in num_scheduled_tokens.items():
             request = self.requests[req_id]
+            self._record_scheduled_progress(request, num_scheduled_token)
             request.num_computed_tokens += num_scheduled_token
 
             # NOTE: _free_encoder_inputs relies on num_computed_tokens, which
@@ -872,6 +1124,8 @@ class Scheduler(SchedulerInterface):
             # and thus are unaffected by speculative decoding.
             if request.has_encoder_inputs:
                 self._free_encoder_inputs(request)
+
+        self._update_recompute_virtual_queue()
 
         # Clear the finished request IDs.
         # NOTE: We shouldn't do self.finished_req_ids.clear() here because
@@ -1157,7 +1411,6 @@ class Scheduler(SchedulerInterface):
         # to avoid expensive operations inside the loop.
         stopped_running_reqs: set[Request] = set()
         stopped_preempted_reqs: set[Request] = set()
-        scheduled_requests: dict[str, Request] = {}
         for req_id, num_tokens_scheduled in num_scheduled_tokens.items():
             assert num_tokens_scheduled > 0
             if failed_kv_load_req_ids and req_id in failed_kv_load_req_ids:
@@ -1170,7 +1423,6 @@ class Scheduler(SchedulerInterface):
                 # in pipeline parallelism).
                 continue
 
-            scheduled_requests[req_id] = request
             req_index = model_runner_output.req_id_to_index[req_id]
             generated_token_ids = (
                 sampled_token_ids[req_index] if sampled_token_ids else []
@@ -1264,14 +1516,6 @@ class Scheduler(SchedulerInterface):
             else:
                 # Invariant: EngineCore returns no partial prefill outputs.
                 assert not prompt_logprobs_tensors
-
-        # VTC: accumulate served token count per client.
-        if self.policy == SchedulingPolicy.VTC:
-            for req_id, num_tokens_scheduled in num_scheduled_tokens.items():
-                request = scheduled_requests.get(req_id)
-                if request is not None:
-                    client_id = getattr(request, "client_id", "default")
-                    self.client_served_tokens[client_id] += num_tokens_scheduled
 
         # Remove the stopped requests from the running and waiting queues.
         if stopped_running_reqs:
@@ -1422,6 +1666,8 @@ class Scheduler(SchedulerInterface):
         return len(self.running), len(self.waiting)
 
     def add_request(self, request: Request) -> None:
+        if self.use_dynamic_priority:
+            request.priority = self._scheduler_priority(request, time.time())
         self.waiting.add_request(request)
         self.requests[request.request_id] = request
         if self.log_stats:
@@ -1517,7 +1763,7 @@ class Scheduler(SchedulerInterface):
             # running queue in FIFO order.
             while self.running:
                 request = self.running.pop()
-                self._preempt_request(request, timestamp)
+                self._preempt_request(request, timestamp, reason="cache_reset")
                 # NOTE(zhuohan): For async scheduling, we need to discard the latest
                 # output token on the fly to avoid a redundant repetitive output token.
                 request.num_output_placeholders = 0
@@ -1577,11 +1823,30 @@ class Scheduler(SchedulerInterface):
         connector_stats_payload = (
             kv_connector_stats.data if kv_connector_stats else None
         )
+        invalidation_to_useful_ratio = (
+            self.recompute_arrival_tokens / self.useful_progress_tokens
+            if self.useful_progress_tokens
+            else 0.0
+        )
+        recompute_amplification_ratio = (
+            1.0 + self.recomputed_tokens / self.useful_progress_tokens
+            if self.useful_progress_tokens
+            else 1.0
+        )
         return SchedulerStats(
             num_running_reqs=len(self.running),
             num_waiting_reqs=len(self.waiting),
             kv_cache_usage=self.kv_cache_manager.usage,
-            z_t=self.z_t,
+            capacity_preemptions=self.capacity_preemptions,
+            capacity_recompute_tokens=self.capacity_recompute_tokens,
+            pressure_admission_deferrals=self.pressure_admission_deferrals,
+            recompute_arrival_tokens=self.recompute_arrival_tokens,
+            recomputed_tokens=self.recomputed_tokens,
+            useful_progress_tokens=self.useful_progress_tokens,
+            recompute_virtual_queue=self.recompute_virtual_queue,
+            max_recompute_virtual_queue=self.max_recompute_virtual_queue,
+            invalidation_to_useful_ratio=invalidation_to_useful_ratio,
+            recompute_amplification_ratio=recompute_amplification_ratio,
             prefix_cache_stats=prefix_cache_stats,
             connector_prefix_cache_stats=connector_prefix_cache_stats,
             kv_cache_eviction_events=eviction_events,

@@ -467,14 +467,54 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             gauge_kv_cache_usage, engine_indexes, model_name
         )
 
-        gauge_lyapunov_z_t = self._gauge_cls(
-            name="vllm:lyapunov_z_t",
-            documentation="Current length of the Lyapunov virtual queue Z(t).",
-            multiprocess_mode="mostrecent",
-            labelnames=labelnames,
+        def make_tail_gauge(name: str, documentation: str):
+            gauge = self._gauge_cls(
+                name=name,
+                documentation=documentation,
+                multiprocess_mode="mostrecent",
+                labelnames=labelnames,
+            )
+            return make_per_engine(gauge, engine_indexes, model_name)
+
+        self.gauge_capacity_preemptions = make_tail_gauge(
+            "vllm:capacity_preemptions",
+            "Cumulative preemptions caused by KV allocation pressure.",
         )
-        self.gauge_lyapunov_z_t = make_per_engine(
-            gauge_lyapunov_z_t, engine_indexes, model_name
+        self.gauge_capacity_recompute_tokens = make_tail_gauge(
+            "vllm:capacity_recompute_tokens",
+            "Cumulative computed tokens discarded by capacity preemption.",
+        )
+        self.gauge_pressure_admission_deferrals = make_tail_gauge(
+            "vllm:pressure_admission_deferrals",
+            "Cumulative admissions deferred by the Tail KV pressure guard.",
+        )
+        self.gauge_recompute_arrivals = make_tail_gauge(
+            "vllm:recompute_arrival_tokens",
+            "Cumulative token work invalidated by preemption.",
+        )
+        self.gauge_recomputed_tokens = make_tail_gauge(
+            "vllm:recomputed_tokens",
+            "Cumulative scheduled tokens below a request high-water frontier.",
+        )
+        self.gauge_useful_progress = make_tail_gauge(
+            "vllm:useful_progress_tokens",
+            "Cumulative scheduled tokens that advanced a request frontier.",
+        )
+        self.gauge_recompute_virtual_queue = make_tail_gauge(
+            "vllm:recompute_virtual_queue",
+            "Current recomputation virtual queue Z(t).",
+        )
+        self.gauge_max_recompute_virtual_queue = make_tail_gauge(
+            "vllm:max_recompute_virtual_queue",
+            "Maximum observed recomputation virtual queue Z(t).",
+        )
+        self.gauge_invalidation_to_useful_ratio = make_tail_gauge(
+            "vllm:invalidation_to_useful_ratio",
+            "Cumulative invalidated-work to useful-progress ratio.",
+        )
+        self.gauge_recompute_amplification_ratio = make_tail_gauge(
+            "vllm:recompute_amplification_ratio",
+            "Cumulative scheduled compute amplification from debt repayment.",
         )
 
         if envs.VLLM_COMPUTE_NANS_IN_LOGITS:
@@ -850,6 +890,36 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             histogram_queue_time_request, engine_indexes, model_name
         )
 
+        histogram_requeue_time_request = self._histogram_cls(
+            name="vllm:request_requeue_time_seconds",
+            documentation="Histogram of post-preemption waiting time per request.",
+            buckets=request_latency_buckets,
+            labelnames=labelnames,
+        )
+        self.histogram_requeue_time_request = make_per_engine(
+            histogram_requeue_time_request, engine_indexes, model_name
+        )
+
+        count_buckets = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096]
+        histogram_request_preemptions = self._histogram_cls(
+            name="vllm:request_preemptions",
+            documentation="Histogram of preemption count per finished request.",
+            buckets=count_buckets,
+            labelnames=labelnames,
+        )
+        self.histogram_request_preemptions = make_per_engine(
+            histogram_request_preemptions, engine_indexes, model_name
+        )
+        histogram_request_recompute_tokens = self._histogram_cls(
+            name="vllm:request_recompute_tokens",
+            documentation="Histogram of recomputed tokens per finished request.",
+            buckets=count_buckets,
+            labelnames=labelnames,
+        )
+        self.histogram_request_recompute_tokens = make_per_engine(
+            histogram_request_recompute_tokens, engine_indexes, model_name
+        )
+
         histogram_inference_time_request = self._histogram_cls(
             name="vllm:request_inference_time_seconds",
             documentation="Histogram of time spent in RUNNING phase for request.",
@@ -1034,7 +1104,36 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
                 scheduler_stats.num_waiting_reqs
             )
             self.gauge_kv_cache_usage[engine_idx].set(scheduler_stats.kv_cache_usage)
-            self.gauge_lyapunov_z_t[engine_idx].set(scheduler_stats.z_t)
+            self.gauge_capacity_preemptions[engine_idx].set(
+                scheduler_stats.capacity_preemptions
+            )
+            self.gauge_capacity_recompute_tokens[engine_idx].set(
+                scheduler_stats.capacity_recompute_tokens
+            )
+            self.gauge_pressure_admission_deferrals[engine_idx].set(
+                scheduler_stats.pressure_admission_deferrals
+            )
+            self.gauge_recompute_arrivals[engine_idx].set(
+                scheduler_stats.recompute_arrival_tokens
+            )
+            self.gauge_recomputed_tokens[engine_idx].set(
+                scheduler_stats.recomputed_tokens
+            )
+            self.gauge_useful_progress[engine_idx].set(
+                scheduler_stats.useful_progress_tokens
+            )
+            self.gauge_recompute_virtual_queue[engine_idx].set(
+                scheduler_stats.recompute_virtual_queue
+            )
+            self.gauge_max_recompute_virtual_queue[engine_idx].set(
+                scheduler_stats.max_recompute_virtual_queue
+            )
+            self.gauge_invalidation_to_useful_ratio[engine_idx].set(
+                scheduler_stats.invalidation_to_useful_ratio
+            )
+            self.gauge_recompute_amplification_ratio[engine_idx].set(
+                scheduler_stats.recompute_amplification_ratio
+            )
 
             self.counter_prefix_cache_queries[engine_idx].inc(
                 scheduler_stats.prefix_cache_stats.queries
@@ -1132,6 +1231,15 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             )
             self.histogram_queue_time_request[engine_idx].observe(
                 finished_request.queued_time
+            )
+            self.histogram_requeue_time_request[engine_idx].observe(
+                finished_request.requeue_time
+            )
+            self.histogram_request_preemptions[engine_idx].observe(
+                finished_request.num_preemptions
+            )
+            self.histogram_request_recompute_tokens[engine_idx].observe(
+                finished_request.recompute_tokens
             )
             self.histogram_prefill_time_request[engine_idx].observe(
                 finished_request.prefill_time

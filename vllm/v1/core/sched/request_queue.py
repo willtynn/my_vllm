@@ -15,8 +15,11 @@ class SchedulingPolicy(str, Enum):
 
     FCFS = "fcfs"
     PRIORITY = "priority"
-    LYAPUNOV = "lyapunov"
-    VTC = "vtc"
+    SJF = "sjf"
+    PRESSURE_ONLY = "pressure_only"
+    CONCUR_AIMD = "concur_aimd"
+    REACTIVE_PREEMPTION = "reactive_preemption"
+    LYRASERVE_TAIL = "lyraserve_tail"
 
 
 class RequestQueue(ABC):
@@ -139,18 +142,18 @@ class PriorityRequestQueue(RequestQueue):
     """
     A priority queue that supports heap operations.
 
-    Respects priority ordering where requests with a larger value of
+    Respects priority ordering where requests with a smaller value of
     `priority` are processed first. If multiple requests have the same
     priority, the one with the earlier `arrival_time` is processed first.
     """
 
     def __init__(self) -> None:
-        self._heap: list[tuple[int, float, str, Request]] = []
+        self._heap: list[tuple[float, float, str, Request]] = []
 
     @staticmethod
-    def _make_entry(request: Request) -> tuple[int, float, str, Request]:
+    def _make_entry(request: Request) -> tuple[float, float, str, Request]:
         return (
-            -request.priority,
+            request.priority,
             request.arrival_time,
             request.request_id,
             request,
@@ -176,14 +179,14 @@ class PriorityRequestQueue(RequestQueue):
         """Add a request to the queue according to priority policy.
 
         Note: In a priority queue, there is no concept of prepending to the
-        front. Requests are ordered by priority (desc), then arrival_time."""
+        front. Requests are ordered by priority (asc), then arrival_time."""
         self.add_request(request)
 
     def prepend_requests(self, requests: RequestQueue) -> None:
         """Add all requests from another queue according to priority policy.
 
         Note: In a priority queue, there is no concept of prepending to the
-        front. Requests are ordered by priority (desc), then arrival_time."""
+        front. Requests are ordered by priority (asc), then arrival_time."""
         for request in requests:
             self.add_request(request)
 
@@ -225,13 +228,18 @@ class PriorityRequestQueue(RequestQueue):
 
 def create_request_queue(policy: SchedulingPolicy) -> RequestQueue:
     """Create request queue based on scheduling policy."""
-    if policy == SchedulingPolicy.FCFS:
-        return FCFSRequestQueue()
-    elif policy in (
+    if policy in (
         SchedulingPolicy.PRIORITY,
-        SchedulingPolicy.LYAPUNOV,
-        SchedulingPolicy.VTC,
+        SchedulingPolicy.SJF,
     ):
         return PriorityRequestQueue()
+    elif policy in (
+        SchedulingPolicy.FCFS,
+        SchedulingPolicy.PRESSURE_ONLY,
+        SchedulingPolicy.CONCUR_AIMD,
+        SchedulingPolicy.REACTIVE_PREEMPTION,
+        SchedulingPolicy.LYRASERVE_TAIL,
+    ):
+        return FCFSRequestQueue()
     else:
         raise ValueError(f"Unknown scheduling policy: {policy}")

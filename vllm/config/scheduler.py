@@ -20,9 +20,25 @@ if TYPE_CHECKING:
 logger = init_logger(__name__)
 
 RunnerType = Literal["generate", "pooling", "draft"]
-SchedulerPolicy = Literal["fcfs", "priority", "lyapunov", "vtc"]
-LyapunovAdmissionPolicy = Literal["none", "lyapunov"]
-LyapunovPreemptMode = Literal["none", "weight", "lyapunov"]
+SchedulerPolicy = Literal[
+    "fcfs",
+    "priority",
+    "sjf",
+    "pressure_only",
+    "concur_aimd",
+    "reactive_preemption",
+    "lyraserve_tail",
+]
+BaselineSignalSource = Literal[
+    "instantaneous_utilization",
+    "instantaneous_debt",
+    "ema_utilization",
+]
+LyraServeTailVariant = Literal[
+    "full",
+    "no_z",
+    "no_admission",
+]
 
 
 @config
@@ -107,10 +123,59 @@ class SchedulerConfig:
     - "fcfs" means first come first served, i.e. requests are handled in order
     of arrival.\n
     - "priority" means requests are handled based on given priority (lower
-    value means earlier handling) and time of arrival deciding any ties).\n
-    - "lyapunov" means requests are handled based on Lyapunov priority.\n
-    - "vtc" means requests are handled based on per-client served-token
-    fairness."""
+    value means earlier handling) and time of arrival deciding any ties).
+    - "sjf" uses the oracle total length from ``max_tokens`` plus aging.
+    - "pressure_only" keeps FCFS order and drives the shared admission
+    controller with an instantaneous-utilization, instantaneous-debt, or
+    EMA-utilization signal.
+    - "concur_aimd" controls admission with a utilization-driven concurrency
+    window.
+    - "reactive_preemption" disables admission and selects the capacity victim
+    with the lowest allocated KV-cache occupancy.
+    - "lyraserve_tail" keeps FCFS order and uses the integrated recomputation
+    virtual queue Z to tighten the shared admission threshold."""
+
+    lyraserve_tail_variant: LyraServeTailVariant = "full"
+    """LyraServe-Tail ablation variant used by controlled experiments."""
+
+    lyraserve_tail_admission_upper_ratio: float = Field(default=0.82, ge=0.0, le=1.0)
+    """Base committed-ratio admission threshold before signal tightening."""
+
+    lyraserve_tail_bin_size: int = Field(default=256, ge=1)
+    """Legacy Soft-Boost setting retained for experiment compatibility."""
+
+    lyraserve_tail_boost_gamma: float = Field(default=0.001, gt=0.0)
+    """Legacy Soft-Boost setting retained for experiment compatibility."""
+
+    lyraserve_tail_token_time_s: float = Field(default=0.001, gt=0.0)
+    """Legacy Soft-Boost setting retained for experiment compatibility."""
+
+    lyraserve_tail_z_drain_ratio: float = Field(default=0.1, ge=0.0)
+    """Useful-progress drain ratio for the virtual queue Z."""
+
+    lyraserve_tail_z_gain: float = Field(default=1.0, ge=0.0)
+    """Gain by which the normalized pressure signal tightens admission."""
+
+    baseline_signal_source: BaselineSignalSource = "instantaneous_utilization"
+    """Pressure signal used by the A1/A2/A3 admission baseline."""
+
+    baseline_ema_alpha: float = Field(default=0.2, gt=0.0, le=1.0)
+    """EMA weight for the A3 utilization signal baseline."""
+
+    baseline_sjf_aging_seconds: float = Field(default=30.0, gt=0.0)
+    """Maximum wait before an oracle SJF job receives top priority."""
+
+    baseline_aimd_utilization_low: float = Field(default=0.6, ge=0.0, le=1.0)
+    """Utilization below which the AIMD concurrency window grows."""
+
+    baseline_aimd_utilization_high: float = Field(default=0.9, ge=0.0, le=1.0)
+    """Utilization above which the AIMD concurrency window shrinks."""
+
+    baseline_aimd_additive_increase: int = Field(default=1, ge=1)
+    """Additive increase applied to the AIMD concurrency window."""
+
+    baseline_aimd_multiplicative_decrease: float = Field(default=0.5, gt=0.0, lt=1.0)
+    """Multiplicative decrease applied to the AIMD concurrency window."""
 
     disable_chunked_mm_input: bool = False
     """If set to true and chunked prefill is enabled, we do not want to
@@ -147,28 +212,6 @@ class SchedulerConfig:
     A smaller value (1) makes streaming smoother by sending each token immediately,
     while a larger value (e.g., 10) reduces host overhead and may increase throughput
     by batching multiple tokens before sending."""
-
-    lyapunov_V: float = Field(default=0.0, ge=0.0)
-    """Lyapunov weight coefficient. Set to 0.0 to disable Lyapunov scheduling."""
-
-    lyapunov_epsilon: float = Field(default=1, ge=0.0)
-    """Lyapunov virtual queue update step size."""
-
-    lyapunov_target_ratio: float = Field(default=0.9, ge=0.0, le=1.0)
-    """Target KV cache occupancy ratio for Lyapunov scheduling."""
-
-    lyapunov_admission: LyapunovAdmissionPolicy = "none"
-    (
-        "Admission control policy for waiting queue. 'none': no admission control. "
-        "'lyapunov': use Lyapunov weight to filter requests."
-    )
-
-    lyapunov_preempt_mode: LyapunovPreemptMode = "none"
-    (
-        "Preemption mode for running queue. 'none': no active preemption. "
-        "'weight': preempt lowest weight first. 'lyapunov': preempt when "
-        "Lyapunov priority < 0."
-    )
 
     @staticmethod
     def default_factory(**kwargs):
@@ -240,6 +283,11 @@ class SchedulerConfig:
         return handler(value)
 
     def __post_init__(self, max_model_len: int, is_encoder_decoder: bool) -> None:
+        if self.baseline_aimd_utilization_low >= self.baseline_aimd_utilization_high:
+            raise ValueError(
+                "baseline_aimd_utilization_low must be less than "
+                "baseline_aimd_utilization_high"
+            )
         if is_encoder_decoder:
             # Chunked prefill should be disabled for encoder-decoder models.
             self.disable_chunked_mm_input = True

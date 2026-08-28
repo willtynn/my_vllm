@@ -1,12 +1,42 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-from vllm.v1.engine import FinishReason
-from vllm.v1.metrics.stats import IterationStats, RequestStateStats
+from vllm.v1.engine import EngineCoreEvent, EngineCoreEventType, FinishReason
+from vllm.v1.metrics.stats import (
+    IterationStats,
+    LoRARequestStates,
+    RequestStateStats,
+)
 
 
 def test_iteration_stats_repr():
     iteration_stats = IterationStats()
     assert repr(iteration_stats).startswith("IterationStats(")
+
+
+def test_preemption_attribution_tracks_requeue_and_recompute() -> None:
+    iteration_stats = IterationStats()
+    req_stats = RequestStateStats(arrival_time=0.0)
+    events = [
+        EngineCoreEvent.new_event(EngineCoreEventType.QUEUED, 1.0),
+        EngineCoreEvent.new_event(EngineCoreEventType.SCHEDULED, 2.0),
+        EngineCoreEvent.new_event(
+            EngineCoreEventType.PREEMPTED,
+            3.0,
+            recompute_tokens=128,
+            preemption_reason="capacity",
+        ),
+        EngineCoreEvent.new_event(EngineCoreEventType.SCHEDULED, 5.5),
+    ]
+
+    iteration_stats.update_from_events(
+        "request", events, False, req_stats, LoRARequestStates(), None
+    )
+
+    assert req_stats.queued_ts == 1.0
+    assert req_stats.scheduled_ts == 2.0
+    assert req_stats.requeue_time == 2.5
+    assert req_stats.num_preemptions == 1
+    assert req_stats.recompute_tokens == 128
 
 
 def test_prefill_kv_computed_with_cache():

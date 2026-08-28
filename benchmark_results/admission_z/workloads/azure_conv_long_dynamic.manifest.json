@@ -1,0 +1,79 @@
+{
+  "arrival_gaps_s": {
+    "max": 1.1058526445862498,
+    "p50": 0.0998559496824214,
+    "p95": 0.441642856725764
+  },
+  "dataset": "Azure LLM Inference Trace 2023/conversation",
+  "dynamic_load": {
+    "output_token_rate_10s": {
+      "bucket_s": 10.0,
+      "buckets": 35,
+      "coefficient_of_variation": 0.24809228517841125,
+      "covered_horizon_s": 350.0,
+      "max": 2118.1,
+      "mean": 1295.182857142857,
+      "p10": 873.3,
+      "p50": 1313.0,
+      "p90": 1676.1
+    },
+    "output_token_rate_30s": {
+      "bucket_s": 30.0,
+      "buckets": 11,
+      "coefficient_of_variation": 0.1382347994370124,
+      "covered_horizon_s": 330.0,
+      "max": 1661.5,
+      "mean": 1305.6636363636362,
+      "p10": 1171.5333333333333,
+      "p50": 1274.8,
+      "p90": 1658.4666666666667
+    },
+    "request_rate_10s": {
+      "bucket_s": 10.0,
+      "buckets": 35,
+      "coefficient_of_variation": 0.18594988667893045,
+      "covered_horizon_s": 350.0,
+      "max": 9.0,
+      "mean": 6.8,
+      "p10": 4.6,
+      "p50": 7.0,
+      "p90": 8.4
+    }
+  },
+  "max_model_len": 8192,
+  "prompts_clamped_for_model_len": 0,
+  "requests": 2400,
+  "schema_version": 1,
+  "source": {
+    "license": "CC-BY",
+    "path": "/home/wangteng/my_vllm/benchmark_results/admission_z/source/AzureLLMInferenceTrace_conv.csv",
+    "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+    "source_end_index_exclusive": 8100,
+    "source_end_timestamp": "2023-11-16T18:41:18.401717",
+    "source_start_index": 5700,
+    "source_start_timestamp": "2023-11-16T18:34:58.428881",
+    "url": "https://raw.githubusercontent.com/Azure/AzurePublicDataset/master/data/AzureLLMInferenceTrace_conv.csv"
+  },
+  "time_transform": {
+    "arrival_rate_multiplier": 1.076480673829189,
+    "kind": "uniform_arrival_rate_scaling",
+    "original_horizon_s": 379.972836,
+    "original_mean_qps": 6.313609218107371,
+    "original_output_tokens_per_s": 1207.6389586965106,
+    "replay_horizon_s": 352.9769230769231,
+    "replay_mean_qps": 6.796478305402402,
+    "target_output_tokens_per_s": 1300.0
+  },
+  "token_lengths": {
+    "output_max": 1000,
+    "output_mean": 191.19583333333333,
+    "output_p50": 107.0,
+    "output_p95": 445.0,
+    "prompt_max": 7650,
+    "prompt_mean": 1311.2025,
+    "prompt_p50": 1030.0,
+    "prompt_p95": 4088.0
+  },
+  "trace": "/home/wangteng/my_vllm/benchmark_results/admission_z/workloads/azure_conv_long_dynamic.jsonl",
+  "warmup_requests": 60
+}
