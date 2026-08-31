@@ -1,0 +1,113 @@
+# Authoritative F1 execution parameters for Qwen3-Next-80B-A3B-Instruct-FP8
+# on NVIDIA GB10.  Keep values unchanged unless the corresponding model, GPU,
+# workload, or method is intentionally changed.
+#
+# Kernel path note.  GB10 reports compute capability 12.1, but this build's
+# CUTLASS FP8 kernels only cover up to sm_120, so the compressed-tensors
+# per-channel/per-token FP8 path dies with "RuntimeError: Error Internal".
+# This checkpoint instead uses block-wise FP8 (quant_method: fp8,
+# weight_block_size [128, 128]), which does not go through that kernel.
+# Even so, native FP8 does NOT work here: the block-FP8 linear path still
+# reaches cutlass_scaled_mm via fp8_utils.py:345 and dies the same way, even
+# though the MoE layers select Triton.  Marlin is a weight-only dequantisation
+# backend that never calls scaled_mm, and is the only working path on GB10:
+#
+#   export VLLM_TEST_FORCE_FP8_MARLIN=1
+#
+# That flag is read by vllm/model_executor/layers/quantization/fp8.py:164 and
+# :394 and must be exported for F1.
+#
+# KV sizing. Historical runs showed that 307 blocks left FCFS at only 0.706
+# peak KV usage with no capacity preemptions, while 182 blocks kept the cache
+# above 0.95 for most samples and caused excessive recomputation. 256 blocks
+# keeps more KV headroom than the stress-only 182 setting while remaining
+# meaningfully tighter than the 307-block reference.
+schema_version: 1
+model: Qwen/Qwen3-Next-80B-A3B-Instruct-FP8
+
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8000
+  cuda_visible_devices: "0"
+  startup_timeout_s: 1800
+
+  args:
+    block_size: 16
+    num_gpu_blocks_override: 182
+    gpu_memory_utilization: 0.80
+    tensor_parallel_size: 1
+    max_model_len: 8192
+    dtype: auto
+
+    max_num_seqs: 32
+    max_num_batched_tokens: 2048
+    long_prefill_token_threshold: 512
+
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+
+replay:
+  token_id: 42
+  timeout_s: 14400
+  metrics_sample_interval_s: 0.5
+  warmup_requests: 60
+
+experiment:
+  repetitions: 5
+  treatments:
+    - fcfs
+    - full
+    - sjf
+    - instant_utilization
+    - instant_debt
+    # - ema_utilization
+    - concur_aimd
+    - reactive_preemption
+
+treatments:
+  fcfs:
+    scheduling_policy: fcfs
+
+  sjf:
+    scheduling_policy: sjf
+    args:
+      baseline_sjf_aging_seconds: 30.0
+
+  instant_utilization:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: instantaneous_utilization
+      lyraserve_tail_admission_upper_ratio: 0.9
+
+  instant_debt:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: instantaneous_debt
+      lyraserve_tail_admission_upper_ratio: 0.9
+
+  ema_utilization:
+    scheduling_policy: pressure_only
+    args:
+      baseline_signal_source: ema_utilization
+      baseline_ema_alpha: 0.2
+      lyraserve_tail_admission_upper_ratio: 0.9
+
+  concur_aimd:
+    scheduling_policy: concur_aimd
+    args:
+      baseline_aimd_utilization_low: 0.6
+      baseline_aimd_utilization_high: 0.9
+      baseline_aimd_additive_increase: 1
+      baseline_aimd_multiplicative_decrease: 0.5
+
+  reactive_preemption:
+    scheduling_policy: reactive_preemption
+
+  full:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.9
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1.0

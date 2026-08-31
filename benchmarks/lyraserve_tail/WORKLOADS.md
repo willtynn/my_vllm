@@ -1,70 +1,38 @@
-# Mixed dynamic workloads
+# Azure Conversation workloads
 
-Only two evaluated workload families are maintained:
+All evaluated workloads are derived from one contiguous window of the pinned
+Azure LLM Inference Trace 2023 Conversation dataset. Request order, prompt
+tokens, output tokens, and relative burst shape are preserved.
 
-1. a contiguous window from Azure LLM Inference Trace 2023/Conversation;
-2. a capacity-scaled trace derived from a contiguous BurstGPT window.
+## Configuration
 
-Both preserve mixed prompt/output lengths and dynamic arrival gaps. There are
-no fixed short-only, long-only, steady, or hand-crafted workload regimes.
+`azure_workload.yaml` has exactly three parameters:
 
-## Capacity scaling across GPUs and models
-
-Regenerate a capacity profile whenever the GPU memory, model, tensor
-parallelism, dtype, KV-cache sizing, model length, or batching settings change.
-The calibration content must itself be a representative mixed JSONL trace:
-
-```bash
-.venv/bin/python benchmarks/lyraserve_tail/run_capacity_calibration.py \
-  --config benchmarks/lyraserve_tail/f1_config.yaml \
-  --calibration-trace data/representative_mixed.jsonl \
-  --output-dir benchmark_results/calibration/qwen06b-gpu0
+```yaml
+window_start: 5700
+request_count: 1200
+arrival_scale: 0.13
 ```
 
-Calibration samples only the mixed request-length distribution and generates
-its own offered-rate sweep. It writes `capacity_profile.json`, including the
-measured saturation output-token throughput and the exact model, hardware, and
-engine configuration. QPS points, request count, warm-up, repetitions, and seed
-come from the `calibration` section of the same configuration. Calibration is
-also serial and skips valid results already present in its output directory.
+- `window_start`: zero-based index of the first source request.
+- `request_count`: number of consecutive source requests.
+- `arrival_scale`: global arrival-rate multiplier. `2.0` halves all relative
+  timestamps and doubles the arrival rate; `0.5` doubles the timestamps and
+  halves the arrival rate.
 
-## Azure Conversation workload
-
-```bash
-.venv/bin/python benchmarks/lyraserve_tail/setup_admission_z_workloads.py \
-  --capacity-profile benchmark_results/calibration/qwen06b-gpu0/capacity_profile.json \
-  --requests 3000 \
-  --warmup-requests 300 \
-  --load-factor 0.9 \
-  --output-dir benchmark_results/workloads/azure_conversation
-```
-
-The script downloads and validates the pinned official source, selects one
-contiguous mixed window, and uniformly scales only its time axis. Repeat
-`--load-factor` to produce more than one mean load point from the identical
-request stream. Local bursts and relative arrival gaps remain intact.
-
-## BurstGPT-derived workload
-
-```bash
-.venv/bin/python benchmarks/lyraserve_tail/convert_burstgpt_trace.py \
-  data/BurstGPT_without_fails_1.csv \
-  benchmark_results/workloads/burstgpt/burstgpt_rho0p9.jsonl \
-  --capacity-profile benchmark_results/calibration/qwen06b-gpu0/capacity_profile.json \
-  --load-factor 0.9 \
-  --max-requests 3000
-```
-
-This keeps a contiguous, mixed BurstGPT request stream and its dynamic arrival
-shape. Capacity scaling changes one global arrival-rate multiplier; it does not
-split or reconstruct special request classes.
-
-For either family:
+The transformation is:
 
 ```text
-target mean output tokens/s = load factor × measured saturation output tokens/s
+replay_at_s = (source_timestamp - window_start_timestamp) / arrival_scale
 ```
 
-The request count controls experiment duration, while the capacity profile and
-load factor control offered intensity. Never reuse a profile after materially
-changing the GPU/model/engine configuration.
+To compare load points fairly, keep `window_start` and `request_count` fixed and
+change only `arrival_scale`. Each run writes one self-describing filename such
+as `azure_start5700_n1200_scale0p13.jsonl`.
+
+Warm-up is an experiment concern and is configured under `replay` in the F1
+configuration. Model, GPU, KV-cache, and scheduler parameters likewise do not
+participate in workload generation.
+
+No capacity calibration is performed. The generator produces no manifest; the
+three input parameters and the pinned source fully define the resulting trace.

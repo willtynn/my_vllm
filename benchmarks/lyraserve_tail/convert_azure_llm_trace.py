@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Convert an Azure LLM inference trace window to timed replay JSONL.
-
-The converter preserves the order, relative arrival gaps, input lengths, and
-output lengths from one contiguous Azure window.  A single global arrival-rate
-multiplier may be applied, matching the trace-scaling methodology used by
-UniBoost while retaining the original burst shape.
-"""
+"""Convert one contiguous Azure Conversation window to timed replay JSONL."""
 
 from __future__ import annotations
 
@@ -14,7 +8,6 @@ import csv
 import hashlib
 import json
 import math
-import statistics
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime
@@ -112,209 +105,71 @@ def load_azure_csv(path: Path) -> list[AzureRequest]:
     return rows
 
 
-def percentile(values: list[float], quantile: float) -> float:
-    ordered = sorted(values)
-    if not ordered:
-        return math.nan
-    return ordered[max(math.ceil(quantile * len(ordered)) - 1, 0)]
-
-
-def _rate_summary(
-    arrivals: list[float], work: list[int], bucket_s: float
-) -> dict[str, float | int]:
-    horizon = arrivals[-1]
-    # Do not treat a short trailing partial bucket as a full bucket: that would
-    # manufacture an artificial low-load phase.  Very short smoke traces use
-    # their complete horizon as one descriptive bucket instead.
-    bucket_count = math.floor(horizon / bucket_s)
-    effective_bucket_s = bucket_s
-    if bucket_count == 0:
-        bucket_count = 1
-        effective_bucket_s = horizon
-    bucket_work = [0] * bucket_count
-    for at_s, value in zip(arrivals, work):
-        index = int(at_s / effective_bucket_s)
-        if index >= bucket_count:
-            continue
-        bucket_work[index] += value
-    rates = [value / effective_bucket_s for value in bucket_work]
-    mean_rate = statistics.fmean(rates)
-    return {
-        "bucket_s": effective_bucket_s,
-        "buckets": bucket_count,
-        "covered_horizon_s": bucket_count * effective_bucket_s,
-        "mean": mean_rate,
-        "p10": percentile(rates, 0.10),
-        "p50": percentile(rates, 0.50),
-        "p90": percentile(rates, 0.90),
-        "max": max(rates),
-        "coefficient_of_variation": (
-            statistics.pstdev(rates) / mean_rate if mean_rate > 0.0 else math.nan
-        ),
-    }
-
-
 def convert_window(
     rows: list[AzureRequest],
     output: Path,
     *,
-    dataset: str,
-    source_path: Path,
-    start_index: int,
-    requests: int,
-    warmup_requests: int,
-    max_model_len: int,
-    target_output_tokens_per_s: float,
-) -> dict[str, object]:
-    """Write one contiguous, uniformly time-scaled Azure trace window."""
-    if start_index < 0:
-        raise ValueError("start_index cannot be negative")
-    if requests < 2 or start_index + requests > len(rows):
+    window_start: int,
+    request_count: int,
+    arrival_scale: float,
+) -> None:
+    """Write a contiguous Azure window with one uniform time-axis scale.
+
+    ``arrival_scale=2`` doubles the arrival rate by halving every relative
+    timestamp. Request order and token lengths are preserved exactly.
+    """
+    if window_start < 0:
+        raise ValueError("window_start cannot be negative")
+    if request_count < 2 or window_start + request_count > len(rows):
         raise ValueError(
-            f"requested rows [{start_index}, {start_index + requests}) exceed "
-            f"the {len(rows)}-row source"
+            f"requested rows [{window_start}, {window_start + request_count}) "
+            f"exceed the {len(rows)}-row source"
         )
-    if not 0 <= warmup_requests < requests:
-        raise ValueError("warmup_requests must be in [0, requests)")
-    if max_model_len < 2:
-        raise ValueError("max_model_len must be at least two")
-    if target_output_tokens_per_s <= 0.0 or not math.isfinite(
-        target_output_tokens_per_s
-    ):
-        raise ValueError("target_output_tokens_per_s must be finite and positive")
+    if arrival_scale <= 0.0 or not math.isfinite(arrival_scale):
+        raise ValueError("arrival_scale must be finite and positive")
 
-    window = rows[start_index : start_index + requests]
+    window = rows[window_start : window_start + request_count]
     source_start = window[0].timestamp
-    original_arrivals = [
-        (request.timestamp - source_start).total_seconds() for request in window
+    arrivals = [
+        (request.timestamp - source_start).total_seconds() / arrival_scale
+        for request in window
     ]
-    original_horizon_s = original_arrivals[-1]
-    if original_horizon_s <= 0.0:
+    if arrivals[-1] <= 0.0:
         raise ValueError("selected Azure window has a non-positive time horizon")
-    output_tokens = [request.output_tokens for request in window]
-    original_output_rate = sum(output_tokens) / original_horizon_s
-    arrival_rate_multiplier = target_output_tokens_per_s / original_output_rate
-    arrivals = [value / arrival_rate_multiplier for value in original_arrivals]
 
-    records: list[dict[str, object]] = []
-    prompts_clamped = 0
-    prompt_tokens: list[int] = []
-    for index, (request, at_s) in enumerate(zip(window, arrivals)):
-        if request.output_tokens >= max_model_len:
-            raise ValueError(
-                f"source row {request.source_index} has {request.output_tokens} "
-                f"output tokens, incompatible with max_model_len={max_model_len}"
-            )
-        replay_prompt_tokens = min(
-            request.prompt_tokens,
-            max_model_len - request.output_tokens,
-        )
-        prompts_clamped += replay_prompt_tokens != request.prompt_tokens
-        prompt_tokens.append(replay_prompt_tokens)
-        record: dict[str, object] = {
+    records = [
+        {
             "at_s": round(at_s, 6),
-            "request_id": f"azure-{dataset}-{request.source_index:06d}",
-            "prompt_tokens": replay_prompt_tokens,
+            "request_id": f"azure-conversation-{request.source_index:06d}",
+            "prompt_tokens": request.prompt_tokens,
             "output_tokens": request.output_tokens,
-            "class": f"azure_{dataset}",
-            "warmup": index < warmup_requests,
         }
-        if replay_prompt_tokens != request.prompt_tokens:
-            record["source_prompt_tokens"] = request.prompt_tokens
-        records.append(record)
-
+        for request, at_s in zip(window, arrivals)
+    ]
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         "".join(json.dumps(record, sort_keys=True) + "\n" for record in records),
         encoding="utf-8",
     )
-    replay_horizon_s = arrivals[-1]
-    gaps = [right - left for left, right in zip(arrivals, arrivals[1:])]
-    manifest: dict[str, object] = {
-        "schema_version": 1,
-        "trace": str(output.resolve()),
-        "dataset": f"Azure LLM Inference Trace 2023/{dataset}",
-        "source": {
-            "path": str(source_path.resolve()),
-            "url": AZURE_LLM_SOURCES[dataset]["url"],
-            "sha256": file_sha256(source_path),
-            "license": "CC-BY",
-            "source_start_index": start_index,
-            "source_end_index_exclusive": start_index + requests,
-            "source_start_timestamp": source_start.isoformat(),
-            "source_end_timestamp": window[-1].timestamp.isoformat(),
-        },
-        "requests": requests,
-        "warmup_requests": warmup_requests,
-        "max_model_len": max_model_len,
-        "prompts_clamped_for_model_len": prompts_clamped,
-        "time_transform": {
-            "kind": "uniform_arrival_rate_scaling",
-            "arrival_rate_multiplier": arrival_rate_multiplier,
-            "original_horizon_s": original_horizon_s,
-            "replay_horizon_s": replay_horizon_s,
-            "original_mean_qps": (requests - 1) / original_horizon_s,
-            "replay_mean_qps": (requests - 1) / replay_horizon_s,
-            "original_output_tokens_per_s": original_output_rate,
-            "target_output_tokens_per_s": target_output_tokens_per_s,
-        },
-        "token_lengths": {
-            "prompt_mean": statistics.fmean(prompt_tokens),
-            "prompt_p50": percentile([float(v) for v in prompt_tokens], 0.50),
-            "prompt_p95": percentile([float(v) for v in prompt_tokens], 0.95),
-            "prompt_max": max(prompt_tokens),
-            "output_mean": statistics.fmean(output_tokens),
-            "output_p50": percentile([float(v) for v in output_tokens], 0.50),
-            "output_p95": percentile([float(v) for v in output_tokens], 0.95),
-            "output_max": max(output_tokens),
-        },
-        "arrival_gaps_s": {
-            "p50": percentile(gaps, 0.50),
-            "p95": percentile(gaps, 0.95),
-            "max": max(gaps),
-        },
-        "dynamic_load": {
-            "request_rate_10s": _rate_summary(arrivals, [1] * len(arrivals), 10.0),
-            "output_token_rate_10s": _rate_summary(arrivals, output_tokens, 10.0),
-            "output_token_rate_30s": _rate_summary(arrivals, output_tokens, 30.0),
-        },
-    }
-    manifest_path = output.with_suffix(".manifest.json")
-    manifest_path.write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    return manifest
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="Official Azure LLM CSV")
+    parser.add_argument("input", type=Path, help="Official Azure Conversation CSV")
     parser.add_argument("output", type=Path, help="Output timed JSONL")
-    parser.add_argument("--dataset", choices=("conversation",), default="conversation")
-    parser.add_argument("--start-index", type=int, default=0)
-    parser.add_argument("--requests", type=int, required=True)
-    parser.add_argument("--warmup-requests", type=int, default=0)
-    parser.add_argument("--max-model-len", type=int, default=4096)
-    parser.add_argument("--target-output-tps", type=float, required=True)
+    parser.add_argument("--window-start", type=int, required=True)
+    parser.add_argument("--request-count", type=int, required=True)
+    parser.add_argument("--arrival-scale", type=float, required=True)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    manifest = convert_window(
+    convert_window(
         load_azure_csv(args.input),
         args.output,
-        dataset=args.dataset,
-        source_path=args.input,
-        start_index=args.start_index,
-        requests=args.requests,
-        warmup_requests=args.warmup_requests,
-        max_model_len=args.max_model_len,
-        target_output_tokens_per_s=args.target_output_tps,
+        window_start=args.window_start,
+        request_count=args.request_count,
+        arrival_scale=args.arrival_scale,
     )
-    print(json.dumps(manifest, indent=2, sort_keys=True))
-
-
-if __name__ == "__main__":
-    main()
+    print(f"Wrote {args.request_count} requests to {args.output}")

@@ -1,0 +1,8 @@
+# Zero-based row index in the pinned Azure Conversation trace.
+window_start: 5700
+
+# Number of consecutive requests to preserve.
+request_count: 1200
+
+# 2.0 doubles the arrival rate; 0.5 halves it.
+arrival_scale: 2.0

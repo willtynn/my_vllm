@@ -1,5 +1,5 @@
 # Authoritative F1 execution parameters. Keep values unchanged unless the
-# corresponding model, GPU, workload calibration, or method is intentionally
+# corresponding model, GPU, workload, or method is intentionally
 # changed. Command-line runs do not override these parameters.
 # .venv/bin/python benchmarks/lyraserve_tail/run_f1_baselines.py \
 #   --config benchmarks/lyraserve_tail/f1_config.yaml \
@@ -35,13 +35,6 @@ replay:
   warmup_requests: 60
   ttft_slo_s: null
   ttlt_slo_s: null
-
-calibration:
-  qps: [1, 2, 4, 8]
-  requests: 1000
-  warmup_requests: 100
-  repetitions: 1
-  seed: 0
 
 experiment:
   repetitions: 1
