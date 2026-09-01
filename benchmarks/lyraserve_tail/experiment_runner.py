@@ -78,8 +78,11 @@ def server_command(config: dict[str, Any], treatment: str) -> list[str]:
         str(server.get("port", 8000)),
         "--scheduling-policy",
         str(selected["scheduling_policy"]),
-        "--enforce-eager"
     ]
+    # Preserve the historical F1 runner behavior by default, while allowing
+    # experiments that explicitly need the native vLLM execution mode.
+    if server.get("enforce_eager", True):
+        command.append("--enforce-eager")
     command.extend(_option_args(server.get("args", {})))
     command.extend(_option_args(selected.get("args", {})))
     return command

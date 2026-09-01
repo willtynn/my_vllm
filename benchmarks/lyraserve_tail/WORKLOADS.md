@@ -36,3 +36,20 @@ participate in workload generation.
 
 No capacity calibration is performed. The generator produces no manifest; the
 three input parameters and the pinned source fully define the resulting trace.
+
+## BurstGPT GPT-4 workloads
+
+`burstgpt_workload.yaml` uses the same three parameters and time transform as
+the Azure generator. The source is the pinned official v1.1
+`BurstGPT_without_fails_2.csv` release. Before indexing, the converter retains
+only GPT-4 rows with positive request and response token lengths.
+
+The automatic-download path verifies the pinned source digest. `--source-csv`
+also accepts a valid prefix or subset without a digest check; schema and window
+bounds are still validated.
+
+Consequently, `window_start` is a zero-based index into the filtered GPT-4
+sequence, not a physical CSV row number. `request_count` selects consecutive
+requests from that sequence, preserving their source order, token lengths, and
+relative burst shape. Output request IDs contain the original physical CSV row
+index so every generated request remains traceable to its source.

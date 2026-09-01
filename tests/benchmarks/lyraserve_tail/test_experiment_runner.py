@@ -1,5 +1,6 @@
 import json
 import sys
+from pathlib import Path
 
 import yaml
 
@@ -70,6 +71,30 @@ def test_commands_are_built_only_from_configured_parameters(tmp_path) -> None:
     assert "--enable-chunked-prefill" in server
     assert "--no-enable-prefix-caching" in server
     assert replay[replay.index("--warmup-requests") + 1] == "10"
+
+
+def test_server_command_can_keep_native_execution_mode() -> None:
+    config = _config()
+    config["server"]["enforce_eager"] = False
+
+    assert "--enforce-eager" not in server_command(config, "fcfs")
+
+
+def test_motivation_fixed_admission_uses_configured_constant_guards() -> None:
+    config_path = (
+        Path(__file__).parents[3]
+        / "benchmarks/lyraserve_tail/motivation/configs/experiment.yaml"
+    )
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    for suffix, expected in (("07", "0.7"), ("08", "0.8"), ("09", "0.9")):
+        command = server_command(config, f"fixed_admission_{suffix}")
+
+        assert command[command.index("--scheduling-policy") + 1] == "lyraserve_tail"
+        assert command[command.index("--lyraserve-tail-variant") + 1] == "no_z"
+        assert command[
+            command.index("--lyraserve-tail-admission-upper-ratio") + 1
+        ] == expected
+        assert "--baseline-signal-source" not in command
 
 
 def test_result_completion_rejects_partial_or_invalid_files(tmp_path) -> None:
@@ -146,3 +171,39 @@ def test_f1_runs_serially_and_skips_completed_results(tmp_path, monkeypatch) -> 
     calls.clear()
     run_f1_baselines.main()
     assert calls == []
+
+
+def test_f1_can_select_one_treatment(tmp_path, monkeypatch) -> None:
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(_config(repetitions=1)), encoding="utf-8")
+    trace = tmp_path / "trace.jsonl"
+    trace.write_text("{}\n", encoding="utf-8")
+    calls = []
+
+    def fake_run_trace(config, treatment, trace_path, result_path, *, dry_run=False):
+        calls.append(treatment)
+        _complete_result(result_path)
+        return {"server_command": [], "replay_command": []}
+
+    monkeypatch.setattr(run_f1_baselines, "run_trace", fake_run_trace)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_f1_baselines.py",
+            "--config",
+            str(config_path),
+            "--treatment",
+            "instant_utilization",
+            "--trace",
+            f"dynamic={trace}",
+            "--output-dir",
+            str(tmp_path / "results"),
+        ],
+    )
+
+    run_f1_baselines.main()
+
+    assert calls == ["instant_utilization"]
+    manifest = json.loads((tmp_path / "results/manifest.json").read_text())
+    assert manifest["treatments"] == ["instant_utilization"]

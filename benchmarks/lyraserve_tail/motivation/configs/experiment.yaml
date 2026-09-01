@@ -1,0 +1,56 @@
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8000
+  cuda_visible_devices: "6"
+  startup_timeout_s: 1200
+
+  # Do not let experiment_runner add --enforce-eager. Memory, KV capacity,
+  # batching and chunked-prefill settings remain at defaults; model length is
+  # explicitly capped below for this experiment.
+  enforce_eager: false
+  args:
+    enable_prefix_caching: false
+    max_model_len: 8192
+
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 14400
+  metrics_sample_interval_s: 0.5
+  warmup_requests: 60
+
+experiment:
+  repetitions: 3
+  treatments:
+    - default_fcfs
+    - fixed_admission_07
+    - fixed_admission_08
+    - fixed_admission_09
+
+treatments:
+  default_fcfs:
+    scheduling_policy: fcfs
+
+  # Retain FCFS ordering and the projected-footprint admission guard, but
+  # disable feedback tightening so each upper bound stays fixed.
+  fixed_admission_07:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: no_z
+      lyraserve_tail_admission_upper_ratio: 0.7
+
+  fixed_admission_08:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: no_z
+      lyraserve_tail_admission_upper_ratio: 0.8
+
+  fixed_admission_09:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: no_z
+      lyraserve_tail_admission_upper_ratio: 0.9

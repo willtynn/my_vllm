@@ -31,9 +31,19 @@ def _trace_spec(value: str) -> tuple[str, Path]:
     return label, Path(raw_path)
 
 
-def _execution_fingerprint(config: dict[str, Any]) -> str:
+def _execution_fingerprint(
+    config: dict[str, Any], treatments: list[str] | None = None
+) -> str:
+    selected_treatments = (
+        config["treatments"]
+        if treatments is None
+        else {name: config["treatments"][name] for name in treatments}
+    )
     execution = {
-        key: config[key] for key in ("model", "server", "replay", "treatments")
+        "model": config["model"],
+        "server": config["server"],
+        "replay": config["replay"],
+        "treatments": selected_treatments,
     }
     canonical = json.dumps(execution, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()
@@ -131,7 +141,7 @@ def _write_manifest(
     manifest = {
         "experiment": "F1_baselines",
         "config": str(config_path.resolve()),
-        "execution_fingerprint": _execution_fingerprint(config),
+        "execution_fingerprint": _execution_fingerprint(config, treatments),
         "model": config["model"],
         "serial_execution": True,
         "repetitions": repetitions,
@@ -185,13 +195,26 @@ def main() -> None:
         metavar="[LABEL=]PATH",
     )
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--treatment",
+        action="append",
+        dest="selected_treatments",
+        help=(
+            "Run only this configured treatment; may be repeated. By default, "
+            "uses experiment.treatments."
+        ),
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     config = load_config(args.config)
     experiment = config.get("experiment", {})
     repetitions = int(experiment.get("repetitions", 1))
-    treatments = list(experiment.get("treatments", config["treatments"].keys()))
+    treatments = (
+        list(args.selected_treatments)
+        if args.selected_treatments
+        else list(experiment.get("treatments", config["treatments"].keys()))
+    )
     if repetitions < 1:
         raise ValueError("experiment.repetitions must be at least one")
     unknown = set(treatments) - set(config["treatments"])
@@ -203,7 +226,7 @@ def main() -> None:
     if missing and not args.dry_run:
         raise FileNotFoundError(f"trace files do not exist: {', '.join(missing)}")
 
-    fingerprint = _execution_fingerprint(config)
+    fingerprint = _execution_fingerprint(config, treatments)
     _check_existing_manifest(args.output_dir, fingerprint)
     if not args.dry_run:
         _write_manifest(

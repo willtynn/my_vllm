@@ -1,0 +1,8 @@
+# Zero-based index into successful GPT-4 requests in the pinned BurstGPT trace.
+window_start: 0
+
+# Preserve this many consecutive GPT-4 requests.
+request_count: 1200
+
+# 64.0 compresses every source inter-arrival time by 64x.
+arrival_scale: 72

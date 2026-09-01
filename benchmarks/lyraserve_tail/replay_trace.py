@@ -62,6 +62,8 @@ async def send_request(
     endpoint: str,
     model: str,
     token_id: int,
+    prompt_token_mode: str,
+    prompt_token_span: int,
     request: TraceRequest,
     trace_start: float,
 ) -> dict[str, Any]:
@@ -69,9 +71,12 @@ async def send_request(
     if delay_s > 0:
         await asyncio.sleep(delay_s)
 
+    request_token_id = token_id
+    if prompt_token_mode == "request_unique":
+        request_token_id += request.sequence_index % prompt_token_span
     payload = {
         "model": model,
-        "prompt": [token_id] * request.prompt_tokens,
+        "prompt": [request_token_id] * request.prompt_tokens,
         "max_tokens": request.output_tokens,
         "temperature": 0.0,
         "ignore_eos": True,
@@ -427,6 +432,8 @@ def summarize_attribution(
 async def replay(args: argparse.Namespace) -> None:
     if args.metrics_sample_interval_s <= 0.0:
         raise ValueError("metrics_sample_interval_s must be positive")
+    if args.prompt_token_span <= 0:
+        raise ValueError("prompt_token_span must be positive")
     if args.warmup_requests < 0:
         raise ValueError("warmup_requests cannot be negative")
     trace = [
@@ -481,6 +488,8 @@ async def replay(args: argparse.Namespace) -> None:
                     args.endpoint,
                     args.model,
                     args.token_id,
+                    args.prompt_token_mode,
+                    args.prompt_token_span,
                     request,
                     trace_start,
                 )
@@ -559,6 +568,21 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=42,
         help="A valid non-special token ID for the served model.",
+    )
+    parser.add_argument(
+        "--prompt-token-mode",
+        choices=("fixed", "request_unique"),
+        default="fixed",
+        help=(
+            "Use one token ID for every request, or a deterministic distinct "
+            "token ID per request to avoid artificial cross-request prefix hits."
+        ),
+    )
+    parser.add_argument(
+        "--prompt-token-span",
+        type=int,
+        default=30000,
+        help="Number of IDs available to request_unique mode.",
     )
     parser.add_argument("--timeout-s", type=float, default=3600.0)
     parser.add_argument("--metrics-sample-interval-s", type=float, default=0.5)

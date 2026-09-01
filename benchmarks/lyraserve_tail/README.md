@@ -29,6 +29,22 @@ create a capacity profile, suite manifest, or per-trace manifest.
 
 See [WORKLOADS.md](WORKLOADS.md) for the parameter semantics.
 
+## Generate a BurstGPT workload
+
+Edit the same three values in `burstgpt_workload.yaml`, then run:
+
+```bash
+.venv/bin/python benchmarks/lyraserve_tail/generate_burstgpt_workload.py \
+  --config benchmarks/lyraserve_tail/burstgpt_workload.yaml \
+  --source-csv benchmark_results/admission_z/source/BurstGPT_without_fails_2.csv \
+  --output-dir benchmark_results/workloads/burstgpt_gpt4
+```
+
+With no `--source-csv`, the generator downloads and verifies the pinned
+official BurstGPT v1.1 source. A caller-provided CSV may be a valid source
+prefix/subset. The generator filters successful GPT-4 requests, preserves a
+contiguous filtered request window, and changes only the arrival-time scale.
+
 ## Run F1
 
 ```bash
