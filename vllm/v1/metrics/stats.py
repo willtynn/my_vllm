@@ -180,6 +180,7 @@ class SchedulerStats:
     useful_progress_tokens: int = 0
     recompute_virtual_queue: float = 0.0
     max_recompute_virtual_queue: float = 0.0
+    admission_threshold: float = 0.0
     invalidation_to_useful_ratio: float = 0.0
     recompute_amplification_ratio: float = 1.0
 

@@ -530,9 +530,7 @@ class EngineArgs:
     lyraserve_tail_token_time_s: float = SchedulerConfig.lyraserve_tail_token_time_s
     lyraserve_tail_z_drain_ratio: float = SchedulerConfig.lyraserve_tail_z_drain_ratio
     lyraserve_tail_z_gain: float = SchedulerConfig.lyraserve_tail_z_gain
-    baseline_signal_source: str = SchedulerConfig.baseline_signal_source
     baseline_ema_alpha: float = SchedulerConfig.baseline_ema_alpha
-    baseline_sjf_aging_seconds: float = SchedulerConfig.baseline_sjf_aging_seconds
     baseline_aimd_utilization_low: float = SchedulerConfig.baseline_aimd_utilization_low
     baseline_aimd_utilization_high: float = (
         SchedulerConfig.baseline_aimd_utilization_high
@@ -543,6 +541,24 @@ class EngineArgs:
     baseline_aimd_multiplicative_decrease: float = (
         SchedulerConfig.baseline_aimd_multiplicative_decrease
     )
+    capacity_preemption_policy: str = SchedulerConfig.capacity_preemption_policy
+    baseline_bidkv_pressure_threshold: float = (
+        SchedulerConfig.baseline_bidkv_pressure_threshold
+    )
+    baseline_bidkv_sustain_seconds: float = (
+        SchedulerConfig.baseline_bidkv_sustain_seconds
+    )
+    baseline_bidkv_cooldown_seconds: float = (
+        SchedulerConfig.baseline_bidkv_cooldown_seconds
+    )
+    baseline_bidkv_computed_weight: float = (
+        SchedulerConfig.baseline_bidkv_computed_weight
+    )
+    baseline_bidkv_prompt_weight: float = SchedulerConfig.baseline_bidkv_prompt_weight
+    baseline_bidkv_preemption_weight: float = (
+        SchedulerConfig.baseline_bidkv_preemption_weight
+    )
+    baseline_bidkv_epsilon: float = SchedulerConfig.baseline_bidkv_epsilon
     scheduler_cls: str | type[object] | None = SchedulerConfig.scheduler_cls
 
     pooler_config: PoolerConfig | None = ModelConfig.pooler_config
@@ -1123,16 +1139,8 @@ class EngineArgs:
             **scheduler_kwargs["lyraserve_tail_z_gain"],
         )
         scheduler_group.add_argument(
-            "--baseline-signal-source",
-            **scheduler_kwargs["baseline_signal_source"],
-        )
-        scheduler_group.add_argument(
             "--baseline-ema-alpha",
             **scheduler_kwargs["baseline_ema_alpha"],
-        )
-        scheduler_group.add_argument(
-            "--baseline-sjf-aging-seconds",
-            **scheduler_kwargs["baseline_sjf_aging_seconds"],
         )
         scheduler_group.add_argument(
             "--baseline-aimd-utilization-low",
@@ -1149,6 +1157,38 @@ class EngineArgs:
         scheduler_group.add_argument(
             "--baseline-aimd-multiplicative-decrease",
             **scheduler_kwargs["baseline_aimd_multiplicative_decrease"],
+        )
+        scheduler_group.add_argument(
+            "--capacity-preemption-policy",
+            **scheduler_kwargs["capacity_preemption_policy"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-pressure-threshold",
+            **scheduler_kwargs["baseline_bidkv_pressure_threshold"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-sustain-seconds",
+            **scheduler_kwargs["baseline_bidkv_sustain_seconds"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-cooldown-seconds",
+            **scheduler_kwargs["baseline_bidkv_cooldown_seconds"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-computed-weight",
+            **scheduler_kwargs["baseline_bidkv_computed_weight"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-prompt-weight",
+            **scheduler_kwargs["baseline_bidkv_prompt_weight"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-preemption-weight",
+            **scheduler_kwargs["baseline_bidkv_preemption_weight"],
+        )
+        scheduler_group.add_argument(
+            "--baseline-bidkv-epsilon",
+            **scheduler_kwargs["baseline_bidkv_epsilon"],
         )
         scheduler_group.add_argument(
             "--enable-chunked-prefill",
@@ -1680,15 +1720,21 @@ class EngineArgs:
             lyraserve_tail_token_time_s=self.lyraserve_tail_token_time_s,
             lyraserve_tail_z_drain_ratio=self.lyraserve_tail_z_drain_ratio,
             lyraserve_tail_z_gain=self.lyraserve_tail_z_gain,
-            baseline_signal_source=self.baseline_signal_source,
             baseline_ema_alpha=self.baseline_ema_alpha,
-            baseline_sjf_aging_seconds=self.baseline_sjf_aging_seconds,
             baseline_aimd_utilization_low=self.baseline_aimd_utilization_low,
             baseline_aimd_utilization_high=self.baseline_aimd_utilization_high,
             baseline_aimd_additive_increase=self.baseline_aimd_additive_increase,
             baseline_aimd_multiplicative_decrease=(
                 self.baseline_aimd_multiplicative_decrease
             ),
+            capacity_preemption_policy=self.capacity_preemption_policy,
+            baseline_bidkv_pressure_threshold=(self.baseline_bidkv_pressure_threshold),
+            baseline_bidkv_sustain_seconds=self.baseline_bidkv_sustain_seconds,
+            baseline_bidkv_cooldown_seconds=self.baseline_bidkv_cooldown_seconds,
+            baseline_bidkv_computed_weight=self.baseline_bidkv_computed_weight,
+            baseline_bidkv_prompt_weight=self.baseline_bidkv_prompt_weight,
+            baseline_bidkv_preemption_weight=self.baseline_bidkv_preemption_weight,
+            baseline_bidkv_epsilon=self.baseline_bidkv_epsilon,
             scheduler_cls=self.scheduler_cls,
             max_num_partial_prefills=self.max_num_partial_prefills,
             max_long_partial_prefills=self.max_long_partial_prefills,

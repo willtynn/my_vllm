@@ -26,7 +26,6 @@ def test_tail_full_keeps_fcfs_order_and_uses_z_admission() -> None:
     scheduler.add_request(second)
 
     assert scheduler.policy == SchedulingPolicy.LYRASERVE_TAIL
-    assert not scheduler.use_dynamic_priority
     assert scheduler.use_pressure_admission
     assert scheduler.use_z_feedback
     assert scheduler.waiting.pop_request() is first
@@ -37,31 +36,12 @@ def test_baseline_policy_set_matches_design_document() -> None:
     assert {policy.value for policy in SchedulingPolicy} == {
         "fcfs",
         "priority",
-        "sjf",
-        "pressure_only",
+        "static_threshold",
+        "ema_utilization",
         "concur_aimd",
-        "reactive_preemption",
+        "oracle_rate_limited",
         "lyraserve_tail",
     }
-
-
-def test_sjf_uses_oracle_job_length_and_aging() -> None:
-    scheduler = create_scheduler(
-        model=MODEL,
-        policy="sjf",
-        max_model_len=4096,
-        baseline_sjf_aging_seconds=30.0,
-    )
-    short, long = create_requests(2, num_tokens=32)
-    short.max_tokens = 16
-    long.max_tokens = 1024
-    short.arrival_time = long.arrival_time = 100.0
-
-    assert scheduler._scheduler_priority(short, 100.0) < (
-        scheduler._scheduler_priority(long, 100.0)
-    )
-    long.arrival_time = 0.0
-    assert scheduler._scheduler_priority(long, 100.0) == 0.0
 
 
 def test_full_z_signal_tightens_shared_admission() -> None:
@@ -82,6 +62,48 @@ def test_full_z_signal_tightens_shared_admission() -> None:
 
     scheduler.recompute_virtual_queue = 1600.0
     assert not scheduler._pressure_admission_permits(16)
+
+
+def test_current_admission_threshold_reports_z_tightening_and_floor() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        policy="lyraserve_tail",
+        num_blocks=101,
+        block_size=16,
+        max_num_batched_tokens=160,
+        lyraserve_tail_admission_upper_ratio=0.8,
+        lyraserve_tail_z_gain=1.0,
+    )
+
+    scheduler.recompute_virtual_queue = 0.0
+    assert scheduler._current_admission_threshold() == pytest.approx(0.8)
+
+    scheduler.recompute_virtual_queue = 1600.0
+    assert scheduler._current_admission_threshold() == pytest.approx(0.4)
+
+    scheduler.recompute_virtual_queue = 1e12
+    assert scheduler._current_admission_threshold() == pytest.approx(0.1)
+
+
+def test_hybrid_kv_groups_use_logical_token_capacity() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        policy="lyraserve_tail",
+        num_blocks=182,
+        block_size=544,
+        num_kv_cache_groups=4,
+        max_num_batched_tokens=2048,
+        lyraserve_tail_admission_upper_ratio=0.95,
+        lyraserve_tail_z_gain=1.0,
+    )
+
+    assert scheduler.total_kv_blocks == 45
+    assert scheduler.total_kv_blocks * scheduler.block_size == 24_480
+
+    scheduler.recompute_virtual_queue = 4087.9
+    assert scheduler._current_admission_threshold() == pytest.approx(
+        0.814060536476255
+    )
 
 
 def test_pressure_admission_rejection_preserves_fcfs_head() -> None:
@@ -141,42 +163,18 @@ def test_z_feedback_preserves_admission_liveness() -> None:
     assert scheduler._pressure_admission_permits(160)
 
 
-def test_a_group_signals_share_admission_framework() -> None:
-    expected_signals = {
-        "instantaneous_utilization": 0.5,
-        "instantaneous_debt": 0.25,
-        "ema_utilization": 0.4,
-    }
-    for source, expected in expected_signals.items():
-        scheduler = create_scheduler(
-            model=MODEL,
-            policy="pressure_only",
-            num_blocks=101,
-            block_size=16,
-            baseline_signal_source=source,
-        )
-        scheduler.kv_cache_manager.block_pool.get_usage = Mock(return_value=0.5)
-        scheduler.recompute_arrival_tokens = 600
-        scheduler.recomputed_tokens = 200
-        scheduler.ema_kv_usage = 0.4
-
-        assert scheduler.use_signal_admission
-        assert not scheduler.use_z_feedback
-        assert scheduler._normalized_admission_signal() == pytest.approx(expected)
-
-
-def test_a_group_uses_identical_divisive_tightening() -> None:
+def test_ema_utilization_uses_divisive_tightening() -> None:
     scheduler = create_scheduler(
         model=MODEL,
-        policy="pressure_only",
+        policy="ema_utilization",
         num_blocks=101,
         block_size=16,
         lyraserve_tail_admission_upper_ratio=0.8,
         lyraserve_tail_z_gain=1.0,
-        baseline_signal_source="instantaneous_utilization",
     )
     scheduler.kv_cache_manager.block_pool.get_usage = Mock(return_value=0.5)
     scheduler._estimate_running_growth_demand_blocks = Mock(return_value=0)
+    scheduler.ema_kv_usage = 0.5
 
     # upper = 0.8 / (1 + 0.5) = 0.533..., so one new block still fits.
     assert scheduler._pressure_admission_permits(16)
@@ -185,8 +183,7 @@ def test_a_group_uses_identical_divisive_tightening() -> None:
 def test_ema_utilization_updates_with_memory() -> None:
     scheduler = create_scheduler(
         model=MODEL,
-        policy="pressure_only",
-        baseline_signal_source="ema_utilization",
+        policy="ema_utilization",
         baseline_ema_alpha=0.25,
     )
     usage = Mock(return_value=0.8)
@@ -219,16 +216,120 @@ def test_aimd_window_uses_utilization_feedback() -> None:
     assert scheduler.aimd_concurrency_window == 5
 
 
-def test_reactive_preemption_selects_lowest_kv_occupancy() -> None:
-    scheduler = create_scheduler(model=MODEL, policy="reactive_preemption")
-    small, large = create_requests(2)
-    scheduler.running = [large, small]
+def test_static_threshold_does_not_consume_a_feedback_signal() -> None:
+    scheduler = create_scheduler(model=MODEL, policy="static_threshold")
+
+    assert scheduler.use_static_admission
+    assert not scheduler.use_ema_admission
+    assert scheduler._normalized_admission_signal() == 0.0
+
+
+def test_oracle_budget_reserves_running_lifetime_growth() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        policy="oracle_rate_limited",
+        block_size=16,
+        max_model_len=4096,
+    )
+    first, second = create_requests(2, num_tokens=32)
+    first.max_tokens = 128
+    second.max_tokens = 16
+    scheduler.running = [first, second]
     scheduler._request_allocated_block_count = Mock(
-        side_effect=lambda request: 2 if request is small else 10
+        side_effect=lambda request: 4 if request is first else 2
+    )
+    scheduler.kv_cache_manager.block_pool.get_num_free_blocks = Mock(return_value=20)
+
+    expected_reserved = (
+        scheduler._oracle_peak_blocks(first)
+        - 4
+        + scheduler._oracle_peak_blocks(second)
+        - 2
+    )
+    assert scheduler._oracle_admission_budget_blocks() == 20 - expected_reserved
+
+
+def test_oracle_rejection_preserves_fcfs_head() -> None:
+    scheduler = create_scheduler(model=MODEL, policy="oracle_rate_limited")
+    first, second = create_requests(2, num_tokens=32)
+    scheduler.add_request(first)
+    scheduler.add_request(second)
+    scheduler._oracle_admission_budget_blocks = Mock(return_value=1)
+    scheduler._oracle_peak_blocks = Mock(
+        side_effect=lambda request: 2 if request is first else 1
     )
 
-    assert scheduler._select_capacity_preemption_victim() is small
-    assert not scheduler.use_pressure_admission
+    output = scheduler.schedule()
+
+    assert output.num_scheduled_tokens == {}
+    assert list(scheduler.waiting) == [first, second]
+    assert scheduler._oracle_peak_blocks.call_count == 1
+    assert scheduler.pressure_admission_deferrals == 1
+
+
+def test_oracle_admission_decrements_lifetime_budget() -> None:
+    scheduler = create_scheduler(model=MODEL, policy="oracle_rate_limited")
+    first, second = create_requests(2, num_tokens=32)
+    scheduler.add_request(first)
+    scheduler.add_request(second)
+    scheduler._oracle_admission_budget_blocks = Mock(return_value=3)
+    scheduler._oracle_peak_blocks = Mock(return_value=2)
+
+    output = scheduler.schedule()
+
+    assert set(output.num_scheduled_tokens) == {first.request_id}
+    assert list(scheduler.waiting) == [second]
+    assert scheduler.pressure_admission_deferrals == 1
+
+
+def test_bidkv_selects_high_recovery_low_disruption_victim() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        capacity_preemption_policy="bidkv",
+        baseline_bidkv_sustain_seconds=0.0,
+    )
+    cheap, expensive = create_requests(2, num_tokens=32)
+    cheap.num_computed_tokens = 16
+    expensive.num_computed_tokens = 256
+    scheduler.running = [cheap, expensive]
+    scheduler.kv_cache_manager.block_pool.get_usage = Mock(return_value=0.9)
+    scheduler._request_allocated_block_count = Mock(
+        side_effect=lambda request: 8 if request is cheap else 10
+    )
+
+    assert scheduler._select_capacity_preemption_victim() is cheap
+
+
+def test_bidkv_falls_back_to_native_victim_below_pressure() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        capacity_preemption_policy="bidkv",
+        baseline_bidkv_sustain_seconds=0.0,
+    )
+    first, second = create_requests(2)
+    scheduler.running = [first, second]
+    scheduler.kv_cache_manager.block_pool.get_usage = Mock(return_value=0.5)
+
+    assert scheduler._select_capacity_preemption_victim() is second
+
+
+def test_bidkv_requires_sustained_pressure_and_honors_cooldown() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        capacity_preemption_policy="bidkv",
+        baseline_bidkv_sustain_seconds=0.1,
+        baseline_bidkv_cooldown_seconds=1.5,
+    )
+    usage = Mock(return_value=0.9)
+    scheduler.kv_cache_manager.block_pool.get_usage = usage
+
+    assert not scheduler._bidkv_under_pressure(10.0)
+    assert not scheduler._bidkv_under_pressure(10.05)
+    assert scheduler._bidkv_under_pressure(10.11)
+
+    usage.return_value = 0.5
+    assert scheduler._bidkv_under_pressure(11.0)
+    assert not scheduler._bidkv_under_pressure(11.62)
 
 
 def test_full_capacity_preemption_keeps_native_lifo() -> None:

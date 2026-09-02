@@ -49,6 +49,7 @@ def create_scheduler(
     use_kv_connector: None | bool | MockKVConfig = None,
     num_blocks: int = 10000,
     block_size: int = 16,
+    num_kv_cache_groups: int = 1,
     max_model_len: int | None = None,
     num_speculative_tokens: int | None = None,
     skip_tokenizer_init: bool = False,
@@ -63,13 +64,19 @@ def create_scheduler(
     lyraserve_tail_z_drain_ratio: float = 0.1,
     lyraserve_tail_z_gain: float = 1.0,
     lyraserve_tail_variant: str = "full",
-    baseline_signal_source: str = "instantaneous_utilization",
     baseline_ema_alpha: float = 0.2,
-    baseline_sjf_aging_seconds: float = 30.0,
     baseline_aimd_utilization_low: float = 0.6,
     baseline_aimd_utilization_high: float = 0.9,
     baseline_aimd_additive_increase: int = 1,
     baseline_aimd_multiplicative_decrease: float = 0.5,
+    capacity_preemption_policy: str = "native",
+    baseline_bidkv_pressure_threshold: float = 0.8,
+    baseline_bidkv_sustain_seconds: float = 0.1,
+    baseline_bidkv_cooldown_seconds: float = 1.5,
+    baseline_bidkv_computed_weight: float = 1.0,
+    baseline_bidkv_prompt_weight: float = 1.0,
+    baseline_bidkv_preemption_weight: float = 1.0,
+    baseline_bidkv_epsilon: float = 1.0,
 ) -> Scheduler | AsyncScheduler:
     """Create scheduler under test.
 
@@ -110,13 +117,19 @@ def create_scheduler(
         lyraserve_tail_z_drain_ratio=lyraserve_tail_z_drain_ratio,
         lyraserve_tail_z_gain=lyraserve_tail_z_gain,
         lyraserve_tail_variant=lyraserve_tail_variant,
-        baseline_signal_source=baseline_signal_source,
         baseline_ema_alpha=baseline_ema_alpha,
-        baseline_sjf_aging_seconds=baseline_sjf_aging_seconds,
         baseline_aimd_utilization_low=baseline_aimd_utilization_low,
         baseline_aimd_utilization_high=baseline_aimd_utilization_high,
         baseline_aimd_additive_increase=baseline_aimd_additive_increase,
         baseline_aimd_multiplicative_decrease=(baseline_aimd_multiplicative_decrease),
+        capacity_preemption_policy=capacity_preemption_policy,
+        baseline_bidkv_pressure_threshold=baseline_bidkv_pressure_threshold,
+        baseline_bidkv_sustain_seconds=baseline_bidkv_sustain_seconds,
+        baseline_bidkv_cooldown_seconds=baseline_bidkv_cooldown_seconds,
+        baseline_bidkv_computed_weight=baseline_bidkv_computed_weight,
+        baseline_bidkv_prompt_weight=baseline_bidkv_prompt_weight,
+        baseline_bidkv_preemption_weight=baseline_bidkv_preemption_weight,
+        baseline_bidkv_epsilon=baseline_bidkv_epsilon,
     )
     # Cache config, optionally force APC
     cache_config = CacheConfig(
@@ -172,8 +185,10 @@ def create_scheduler(
         kv_cache_tensors=[],
         kv_cache_groups=[
             KVCacheGroupSpec(
-                ["layer"], FullAttentionSpec(block_size, 1, 1, torch.float32, False)
+                [f"layer_{group_id}"],
+                FullAttentionSpec(block_size, 1, 1, torch.float32, False),
             )
+            for group_id in range(num_kv_cache_groups)
         ],
     )
     cache_config.num_gpu_blocks = num_blocks

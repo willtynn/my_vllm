@@ -15,10 +15,10 @@ class SchedulingPolicy(str, Enum):
 
     FCFS = "fcfs"
     PRIORITY = "priority"
-    SJF = "sjf"
-    PRESSURE_ONLY = "pressure_only"
+    STATIC_THRESHOLD = "static_threshold"
+    EMA_UTILIZATION = "ema_utilization"
     CONCUR_AIMD = "concur_aimd"
-    REACTIVE_PREEMPTION = "reactive_preemption"
+    ORACLE_RATE_LIMITED = "oracle_rate_limited"
     LYRASERVE_TAIL = "lyraserve_tail"
 
 
@@ -228,16 +228,14 @@ class PriorityRequestQueue(RequestQueue):
 
 def create_request_queue(policy: SchedulingPolicy) -> RequestQueue:
     """Create request queue based on scheduling policy."""
-    if policy in (
-        SchedulingPolicy.PRIORITY,
-        SchedulingPolicy.SJF,
-    ):
+    if policy == SchedulingPolicy.PRIORITY:
         return PriorityRequestQueue()
     elif policy in (
         SchedulingPolicy.FCFS,
-        SchedulingPolicy.PRESSURE_ONLY,
+        SchedulingPolicy.STATIC_THRESHOLD,
+        SchedulingPolicy.EMA_UTILIZATION,
         SchedulingPolicy.CONCUR_AIMD,
-        SchedulingPolicy.REACTIVE_PREEMPTION,
+        SchedulingPolicy.ORACLE_RATE_LIMITED,
         SchedulingPolicy.LYRASERVE_TAIL,
     ):
         return FCFSRequestQueue()

@@ -23,17 +23,13 @@ RunnerType = Literal["generate", "pooling", "draft"]
 SchedulerPolicy = Literal[
     "fcfs",
     "priority",
-    "sjf",
-    "pressure_only",
+    "static_threshold",
+    "ema_utilization",
     "concur_aimd",
-    "reactive_preemption",
+    "oracle_rate_limited",
     "lyraserve_tail",
 ]
-BaselineSignalSource = Literal[
-    "instantaneous_utilization",
-    "instantaneous_debt",
-    "ema_utilization",
-]
+CapacityPreemptionPolicy = Literal["native", "bidkv"]
 LyraServeTailVariant = Literal[
     "full",
     "no_z",
@@ -124,14 +120,14 @@ class SchedulerConfig:
     of arrival.\n
     - "priority" means requests are handled based on given priority (lower
     value means earlier handling) and time of arrival deciding any ties).
-    - "sjf" uses the oracle total length from ``max_tokens`` plus aging.
-    - "pressure_only" keeps FCFS order and drives the shared admission
-    controller with an instantaneous-utilization, instantaneous-debt, or
-    EMA-utilization signal.
+    - "static_threshold" keeps FCFS order and admits only below a fixed
+    committed-KV threshold.
+    - "ema_utilization" drives the shared admission controller with an EMA of
+    KV-cache utilization.
     - "concur_aimd" controls admission with a utilization-driven concurrency
     window.
-    - "reactive_preemption" disables admission and selects the capacity victim
-    with the lowest allocated KV-cache occupancy.
+    - "oracle_rate_limited" reserves every running request's oracle lifetime
+    KV growth and admits FCFS requests while the remaining block budget fits.
     - "lyraserve_tail" keeps FCFS order and uses the integrated recomputation
     virtual queue Z to tighten the shared admission threshold."""
 
@@ -156,14 +152,8 @@ class SchedulerConfig:
     lyraserve_tail_z_gain: float = Field(default=1.0, ge=0.0)
     """Gain by which the normalized pressure signal tightens admission."""
 
-    baseline_signal_source: BaselineSignalSource = "instantaneous_utilization"
-    """Pressure signal used by the A1/A2/A3 admission baseline."""
-
     baseline_ema_alpha: float = Field(default=0.2, gt=0.0, le=1.0)
-    """EMA weight for the A3 utilization signal baseline."""
-
-    baseline_sjf_aging_seconds: float = Field(default=30.0, gt=0.0)
-    """Maximum wait before an oracle SJF job receives top priority."""
+    """EMA weight for the cache-utilization admission baseline."""
 
     baseline_aimd_utilization_low: float = Field(default=0.6, ge=0.0, le=1.0)
     """Utilization below which the AIMD concurrency window grows."""
@@ -176,6 +166,30 @@ class SchedulerConfig:
 
     baseline_aimd_multiplicative_decrease: float = Field(default=0.5, gt=0.0, lt=1.0)
     """Multiplicative decrease applied to the AIMD concurrency window."""
+
+    capacity_preemption_policy: CapacityPreemptionPolicy = "native"
+    """Capacity-pressure victim selector, independent of admission policy."""
+
+    baseline_bidkv_pressure_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
+    """KV utilization above which BidKV pressure timing starts."""
+
+    baseline_bidkv_sustain_seconds: float = Field(default=0.1, ge=0.0)
+    """Time that KV pressure must persist before BidKV activates."""
+
+    baseline_bidkv_cooldown_seconds: float = Field(default=1.5, ge=0.0)
+    """Time BidKV remains active after sustained pressure subsides."""
+
+    baseline_bidkv_computed_weight: float = Field(default=1.0, ge=0.0)
+    """Weight of completed-token recomputation cost in the BidKV bid."""
+
+    baseline_bidkv_prompt_weight: float = Field(default=1.0, ge=0.0)
+    """Weight of prompt re-prefill cost in the BidKV bid."""
+
+    baseline_bidkv_preemption_weight: float = Field(default=1.0, ge=0.0)
+    """Weight protecting requests that have already been preempted."""
+
+    baseline_bidkv_epsilon: float = Field(default=1.0, gt=0.0)
+    """Positive floor for the BidKV disruption cost."""
 
     disable_chunked_mm_input: bool = False
     """If set to true and chunked prefill is enabled, we do not want to

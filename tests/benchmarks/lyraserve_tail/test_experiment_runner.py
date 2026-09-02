@@ -29,14 +29,14 @@ def _config(repetitions: int = 2) -> dict:
         "replay": {"token_id": 42, "warmup_requests": 10},
         "experiment": {
             "repetitions": repetitions,
-            "treatments": ["fcfs", "instant_utilization"],
+            "treatments": ["fcfs", "ema_utilization"],
         },
         "treatments": {
             "fcfs": {"scheduling_policy": "fcfs"},
-            "instant_utilization": {
-                "scheduling_policy": "pressure_only",
+            "ema_utilization": {
+                "scheduling_policy": "ema_utilization",
                 "args": {
-                    "baseline_signal_source": "instantaneous_utilization",
+                    "baseline_ema_alpha": 0.2,
                     "lyraserve_tail_admission_upper_ratio": 0.83,
                 },
             },
@@ -61,13 +61,11 @@ def _complete_result(path) -> None:
 
 def test_commands_are_built_only_from_configured_parameters(tmp_path) -> None:
     config = _config()
-    server = server_command(config, "instant_utilization")
+    server = server_command(config, "ema_utilization")
     replay = replay_command(config, tmp_path / "trace.jsonl", tmp_path / "out.json")
 
-    assert server[server.index("--scheduling-policy") + 1] == "pressure_only"
-    assert server[server.index("--baseline-signal-source") + 1] == (
-        "instantaneous_utilization"
-    )
+    assert server[server.index("--scheduling-policy") + 1] == "ema_utilization"
+    assert server[server.index("--baseline-ema-alpha") + 1] == "0.2"
     assert "--enable-chunked-prefill" in server
     assert "--no-enable-prefix-caching" in server
     assert replay[replay.index("--warmup-requests") + 1] == "10"
@@ -91,9 +89,10 @@ def test_motivation_fixed_admission_uses_configured_constant_guards() -> None:
 
         assert command[command.index("--scheduling-policy") + 1] == "lyraserve_tail"
         assert command[command.index("--lyraserve-tail-variant") + 1] == "no_z"
-        assert command[
-            command.index("--lyraserve-tail-admission-upper-ratio") + 1
-        ] == expected
+        assert (
+            command[command.index("--lyraserve-tail-admission-upper-ratio") + 1]
+            == expected
+        )
         assert "--baseline-signal-source" not in command
 
 
@@ -160,9 +159,9 @@ def test_f1_runs_serially_and_skips_completed_results(tmp_path, monkeypatch) -> 
 
     assert [treatment for treatment, _ in calls] == [
         "fcfs",
-        "instant_utilization",
+        "ema_utilization",
         "fcfs",
-        "instant_utilization",
+        "ema_utilization",
     ]
     manifest = json.loads((output_dir / "manifest.json").read_text())
     assert manifest["serial_execution"] is True
@@ -194,7 +193,7 @@ def test_f1_can_select_one_treatment(tmp_path, monkeypatch) -> None:
             "--config",
             str(config_path),
             "--treatment",
-            "instant_utilization",
+            "ema_utilization",
             "--trace",
             f"dynamic={trace}",
             "--output-dir",
@@ -204,6 +203,6 @@ def test_f1_can_select_one_treatment(tmp_path, monkeypatch) -> None:
 
     run_f1_baselines.main()
 
-    assert calls == ["instant_utilization"]
+    assert calls == ["ema_utilization"]
     manifest = json.loads((tmp_path / "results/manifest.json").read_text())
-    assert manifest["treatments"] == ["instant_utilization"]
+    assert manifest["treatments"] == ["ema_utilization"]

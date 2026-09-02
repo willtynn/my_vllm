@@ -130,15 +130,24 @@ def test_summarize_attribution_uses_run_delta() -> None:
 
 def test_z_timeseries_summary_captures_transient_peak() -> None:
     first = z_timeseries_sample(
-        {"vllm:recompute_virtual_queue": 0},
+        {
+            "vllm:recompute_virtual_queue": 0,
+            "vllm:admission_threshold": 0.8,
+        },
         0.0,
     )
     peak = z_timeseries_sample(
-        {"vllm:recompute_virtual_queue": 40},
+        {
+            "vllm:recompute_virtual_queue": 40,
+            "vllm:admission_threshold": 0.6,
+        },
         1.0,
     )
     final = z_timeseries_sample(
-        {"vllm:recompute_virtual_queue": 10},
+        {
+            "vllm:recompute_virtual_queue": 10,
+            "vllm:admission_threshold": 0.7,
+        },
         2.0,
     )
 
@@ -146,3 +155,7 @@ def test_z_timeseries_summary_captures_transient_peak() -> None:
 
     assert summary["max_recompute_virtual_queue"] == 40
     assert summary["final_recompute_virtual_queue"] == 10
+    assert summary["mean_admission_threshold"] == pytest.approx(0.7)
+    assert summary["min_admission_threshold"] == 0.6
+    assert summary["max_admission_threshold"] == 0.8
+    assert summary["final_admission_threshold"] == 0.7

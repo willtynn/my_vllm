@@ -135,11 +135,17 @@ class Scheduler(SchedulerInterface):
                 config=self.vllm_config, role=ECConnectorRole.SCHEDULER
             )
 
-        num_gpu_blocks = self.cache_config.num_gpu_blocks
-        assert num_gpu_blocks is not None and num_gpu_blocks > 0
+        num_physical_kv_blocks = kv_cache_config.num_blocks
+        assert num_physical_kv_blocks > 0
 
         self.block_size = block_size
-        self.total_kv_blocks = max(num_gpu_blocks - 1, 1)
+        # Each logical token block consumes one physical block from every KV
+        # cache group. BlockPool also reserves one physical null block.
+        num_kv_cache_groups = max(len(kv_cache_config.kv_cache_groups), 1)
+        self.total_kv_blocks = max(
+            (num_physical_kv_blocks - 1) // num_kv_cache_groups,
+            1,
+        )
         self.lyraserve_tail_admission_upper_ratio = (
             self.scheduler_config.lyraserve_tail_admission_upper_ratio
         )
@@ -148,11 +154,7 @@ class Scheduler(SchedulerInterface):
         )
         self.lyraserve_tail_z_gain = self.scheduler_config.lyraserve_tail_z_gain
         self.lyraserve_tail_variant = self.scheduler_config.lyraserve_tail_variant
-        self.baseline_signal_source = self.scheduler_config.baseline_signal_source
         self.baseline_ema_alpha = self.scheduler_config.baseline_ema_alpha
-        self.baseline_sjf_aging_seconds = (
-            self.scheduler_config.baseline_sjf_aging_seconds
-        )
         self.baseline_aimd_utilization_low = (
             self.scheduler_config.baseline_aimd_utilization_low
         )
@@ -165,8 +167,32 @@ class Scheduler(SchedulerInterface):
         self.baseline_aimd_multiplicative_decrease = (
             self.scheduler_config.baseline_aimd_multiplicative_decrease
         )
+        self.capacity_preemption_policy = (
+            self.scheduler_config.capacity_preemption_policy
+        )
+        self.baseline_bidkv_pressure_threshold = (
+            self.scheduler_config.baseline_bidkv_pressure_threshold
+        )
+        self.baseline_bidkv_sustain_seconds = (
+            self.scheduler_config.baseline_bidkv_sustain_seconds
+        )
+        self.baseline_bidkv_cooldown_seconds = (
+            self.scheduler_config.baseline_bidkv_cooldown_seconds
+        )
+        self.baseline_bidkv_computed_weight = (
+            self.scheduler_config.baseline_bidkv_computed_weight
+        )
+        self.baseline_bidkv_prompt_weight = (
+            self.scheduler_config.baseline_bidkv_prompt_weight
+        )
+        self.baseline_bidkv_preemption_weight = (
+            self.scheduler_config.baseline_bidkv_preemption_weight
+        )
+        self.baseline_bidkv_epsilon = self.scheduler_config.baseline_bidkv_epsilon
         self.ema_kv_usage: float | None = None
         self.aimd_concurrency_window = self.max_num_running_reqs
+        self._bidkv_pressure_since: float | None = None
+        self._bidkv_active_until = 0.0
         self.capacity_preemptions = 0
         self.capacity_recompute_tokens = 0
         self.pressure_admission_deferrals = 0
@@ -193,11 +219,16 @@ class Scheduler(SchedulerInterface):
             ) from e
         self.use_lyraserve_tail = self.policy == SchedulingPolicy.LYRASERVE_TAIL
         variant = self.lyraserve_tail_variant
-        self.use_dynamic_priority = self.policy in (SchedulingPolicy.SJF,)
-        self.use_signal_admission = self.policy == SchedulingPolicy.PRESSURE_ONLY
+        self.use_static_admission = self.policy == SchedulingPolicy.STATIC_THRESHOLD
+        self.use_ema_admission = self.policy == SchedulingPolicy.EMA_UTILIZATION
         self.use_aimd_admission = self.policy == SchedulingPolicy.CONCUR_AIMD
-        self.use_pressure_admission = self.use_signal_admission or (
-            self.use_lyraserve_tail and variant != "no_admission"
+        self.use_oracle_rate_limited = (
+            self.policy == SchedulingPolicy.ORACLE_RATE_LIMITED
+        )
+        self.use_pressure_admission = (
+            self.use_static_admission
+            or self.use_ema_admission
+            or (self.use_lyraserve_tail and variant != "no_admission")
         )
         self.use_z_feedback = self.use_lyraserve_tail and variant != "no_z"
         # Priority queues for requests.
@@ -267,26 +298,70 @@ class Scheduler(SchedulerInterface):
         blocks = self.kv_cache_manager.get_blocks(request.request_id).blocks
         return max((len(group) for group in blocks), default=0)
 
-    def _select_capacity_preemption_victim(self) -> Request:
-        """Select a victim according to the configured capacity policy."""
-        if self.policy in (
-            SchedulingPolicy.PRIORITY,
-            SchedulingPolicy.SJF,
-        ):
+    def _select_native_capacity_preemption_victim(self) -> Request:
+        """Select the victim used by native vLLM scheduling."""
+        if self.policy == SchedulingPolicy.PRIORITY:
             return max(
                 self.running,
                 key=lambda request: (request.priority, request.arrival_time),
             )
-        if self.policy == SchedulingPolicy.REACTIVE_PREEMPTION:
-            return min(
-                self.running,
-                key=lambda request: (
-                    self._request_allocated_block_count(request),
-                    -request.arrival_time,
-                    request.request_id,
-                ),
-            )
         return self.running[-1]
+
+    def _bidkv_under_pressure(self, now: float) -> bool:
+        """Apply sustained-pressure activation with a cooldown hysteresis."""
+        if self.kv_cache_manager.usage >= self.baseline_bidkv_pressure_threshold:
+            if self._bidkv_pressure_since is None:
+                self._bidkv_pressure_since = now
+            if now - self._bidkv_pressure_since >= self.baseline_bidkv_sustain_seconds:
+                self._bidkv_active_until = now + self.baseline_bidkv_cooldown_seconds
+                return True
+        else:
+            self._bidkv_pressure_since = None
+        return now < self._bidkv_active_until
+
+    def _bidkv_victim_score(self, request: Request) -> float:
+        recoverable = self._request_allocated_block_count(request)
+        disruption = (
+            self.baseline_bidkv_computed_weight * request.num_computed_tokens
+            + self.baseline_bidkv_prompt_weight * request.num_prompt_tokens
+            + self.baseline_bidkv_preemption_weight * request.num_preemptions
+        )
+        return recoverable / max(disruption, self.baseline_bidkv_epsilon)
+
+    def _select_capacity_preemption_victim(self) -> Request:
+        """Select a capacity victim with native or BidKV policy."""
+        if self.capacity_preemption_policy != "bidkv" or not (
+            self._bidkv_under_pressure(time.monotonic())
+        ):
+            return self._select_native_capacity_preemption_victim()
+        return max(
+            self.running,
+            key=lambda request: (
+                self._bidkv_victim_score(request),
+                self._request_allocated_block_count(request),
+                -request.arrival_time,
+                request.request_id,
+            ),
+        )
+
+    def _oracle_peak_blocks(self, request: Request) -> int:
+        peak_tokens = min(
+            request.num_prompt_tokens + request.max_tokens,
+            self.max_model_len,
+        )
+        return math.ceil(peak_tokens / self.block_size)
+
+    def _oracle_admission_budget_blocks(self) -> int:
+        reserved_growth = sum(
+            max(
+                self._oracle_peak_blocks(request)
+                - self._request_allocated_block_count(request),
+                0,
+            )
+            for request in self.running
+        )
+        free_blocks = self.kv_cache_manager.block_pool.get_num_free_blocks()
+        return max(free_blocks - reserved_growth, 0)
 
     def _estimate_running_growth_demand_blocks(self) -> int:
         """Reserve only blocks that a live request can cross into next step."""
@@ -319,55 +394,6 @@ class Scheduler(SchedulerInterface):
             allocated_blocks = self._request_allocated_block_count(request)
             growth_blocks += max(required_blocks - allocated_blocks, 0)
         return growth_blocks
-
-    def _scheduler_priority(self, request: Request, now: float) -> float:
-        """Return the smaller-is-better key for the configured experiment."""
-        if self.policy == SchedulingPolicy.SJF:
-            oracle_size = request.num_prompt_tokens + request.max_tokens
-            waited_seconds = max(now - request.arrival_time, 0.0)
-            aging_credit = (
-                waited_seconds / self.baseline_sjf_aging_seconds * self.max_model_len
-            )
-            return float(max(oracle_size - aging_credit, 0.0))
-        return float(request.priority)
-
-    def _refresh_dynamic_waiting_queue(self, now: float) -> None:
-        waiting_requests = list(self.waiting)
-        refreshed_queue = create_request_queue(self.policy)
-        for request in waiting_requests:
-            request.priority = self._scheduler_priority(request, now)
-            refreshed_queue.add_request(request)
-        self.waiting = refreshed_queue
-
-    def _maybe_preempt_for_reordering(
-        self,
-        scheduled_timestamp: float,
-    ) -> Request | None:
-        """Admit a better queued job when all sequence slots are occupied."""
-        if (
-            not self.use_dynamic_priority
-            or not self.waiting
-            or len(self.running) < self.max_num_running_reqs
-        ):
-            return None
-        best_waiting = self.waiting.peek_request()
-        worst_running = max(
-            self.running,
-            key=lambda request: (
-                request.priority,
-                request.arrival_time,
-                request.request_id,
-            ),
-        )
-        if best_waiting.priority >= worst_running.priority:
-            return None
-        self.running.remove(worst_running)
-        self._preempt_request(
-            worst_running,
-            scheduled_timestamp,
-            reason="reorder",
-        )
-        return worst_running
 
     def _record_cached_progress(
         self,
@@ -415,16 +441,9 @@ class Scheduler(SchedulerInterface):
         self._virtual_queue_last_arrivals = self.recompute_arrival_tokens
         self._virtual_queue_last_useful_progress = self.useful_progress_tokens
 
-    @property
-    def recompute_debt_backlog(self) -> int:
-        """Invalidated tokens that have not yet been recomputed."""
-        return max(self.recompute_arrival_tokens - self.recomputed_tokens, 0)
-
     def _update_baseline_controllers(self) -> None:
         usage = self.kv_cache_manager.usage
-        if self.use_signal_admission and (
-            self.baseline_signal_source == "ema_utilization"
-        ):
+        if self.use_ema_admission:
             if self.ema_kv_usage is None:
                 self.ema_kv_usage = usage
             else:
@@ -450,28 +469,22 @@ class Scheduler(SchedulerInterface):
     def _normalized_admission_signal(self) -> float:
         if self.use_z_feedback:
             signal = self.recompute_virtual_queue
-        elif self.use_signal_admission:
-            if self.baseline_signal_source == "instantaneous_utilization":
-                return self.kv_cache_manager.usage
-            if self.baseline_signal_source == "instantaneous_debt":
-                signal = self.recompute_debt_backlog
-            else:
-                return (
-                    self.kv_cache_manager.usage
-                    if self.ema_kv_usage is None
-                    else self.ema_kv_usage
-                )
+        elif self.use_ema_admission:
+            return (
+                self.kv_cache_manager.usage
+                if self.ema_kv_usage is None
+                else self.ema_kv_usage
+            )
         else:
             return 0.0
 
         capacity_tokens = max(self.total_kv_blocks * self.block_size, 1)
         return signal / capacity_tokens
 
-    def _pressure_admission_permits(self, num_new_tokens: int) -> bool:
-        usage = self.kv_cache_manager.usage
+    def _current_admission_threshold(self) -> float:
         base_upper = self.lyraserve_tail_admission_upper_ratio
         upper = base_upper
-        if self.use_z_feedback or self.use_signal_admission:
+        if self.use_z_feedback or self.use_ema_admission:
             capacity_tokens = max(self.total_kv_blocks * self.block_size, 1)
             normalized_signal = self._normalized_admission_signal()
             upper = base_upper / (1.0 + self.lyraserve_tail_z_gain * normalized_signal)
@@ -483,6 +496,11 @@ class Scheduler(SchedulerInterface):
                 base_upper,
             )
             upper = max(upper, minimum_upper)
+        return upper
+
+    def _pressure_admission_permits(self, num_new_tokens: int) -> bool:
+        usage = self.kv_cache_manager.usage
+        upper = self._current_admission_threshold()
         marginal_blocks = max(math.ceil(num_new_tokens / self.block_size), 1)
         committed_ratio = (
             usage
@@ -522,22 +540,8 @@ class Scheduler(SchedulerInterface):
         # For logging.
         scheduled_timestamp = time.monotonic()
         self._update_baseline_controllers()
-
-        if self.use_dynamic_priority:
-            wall_now = time.time()
-            self._refresh_dynamic_waiting_queue(wall_now)
-            for request in self.running:
-                request.priority = self._scheduler_priority(request, wall_now)
-            self.running.sort(
-                key=lambda request: (
-                    request.priority,
-                    request.arrival_time,
-                    request.request_id,
-                )
-            )
-            reordered_request = self._maybe_preempt_for_reordering(scheduled_timestamp)
-            if reordered_request is not None:
-                preempted_reqs.append(reordered_request)
+        if self.capacity_preemption_policy == "bidkv":
+            self._bidkv_under_pressure(scheduled_timestamp)
 
         # First, schedule the RUNNING requests.
         req_index = 0
@@ -709,6 +713,11 @@ class Scheduler(SchedulerInterface):
         # Use a temporary RequestQueue to collect requests that need to be
         # skipped and put back at the head of the waiting queue later
         skipped_waiting_requests = create_request_queue(self.policy)
+        oracle_admission_budget = (
+            self._oracle_admission_budget_blocks()
+            if self.use_oracle_rate_limited
+            else None
+        )
 
         # Next, schedule the WAITING requests.
         if not preempted_reqs:
@@ -764,6 +773,7 @@ class Scheduler(SchedulerInterface):
 
                 num_external_computed_tokens = 0
                 load_kv_async = False
+                oracle_candidate_blocks = 0
 
                 # Get already-cached tokens.
                 if request.num_computed_tokens == 0:
@@ -860,6 +870,14 @@ class Scheduler(SchedulerInterface):
                         # bypass it during this scheduling step.
                         break
 
+                    if oracle_admission_budget is not None:
+                        oracle_candidate_blocks = self._oracle_peak_blocks(request)
+                        if oracle_candidate_blocks > oracle_admission_budget:
+                            self.pressure_admission_deferrals += 1
+                            # The oracle rate limiter is FCFS and deliberately
+                            # head-of-line blocking: later short jobs cannot pass.
+                            break
+
                 # Handles an edge case when P/D Disaggregation
                 # is used with Spec Decoding where an
                 # extra block gets allocated which
@@ -938,6 +956,8 @@ class Scheduler(SchedulerInterface):
                 num_scheduled_tokens[request.request_id] = num_new_tokens
                 token_budget -= num_new_tokens
                 request.status = RequestStatus.RUNNING
+                if oracle_admission_budget is not None:
+                    oracle_admission_budget -= oracle_candidate_blocks
                 self._record_cached_progress(request, num_computed_tokens)
                 request.num_computed_tokens = num_computed_tokens
                 # Count the number of prefix cached tokens.
@@ -1092,9 +1112,6 @@ class Scheduler(SchedulerInterface):
                 recompute_tokens=recompute_arrival,
                 preemption_reason=reason,
             )
-        if self.use_dynamic_priority:
-            request.priority = self._scheduler_priority(request, time.time())
-
         # Put the request back to the waiting queue.
         self.waiting.prepend_request(request)
 
@@ -1666,8 +1683,6 @@ class Scheduler(SchedulerInterface):
         return len(self.running), len(self.waiting)
 
     def add_request(self, request: Request) -> None:
-        if self.use_dynamic_priority:
-            request.priority = self._scheduler_priority(request, time.time())
         self.waiting.add_request(request)
         self.requests[request.request_id] = request
         if self.log_stats:
@@ -1845,6 +1860,7 @@ class Scheduler(SchedulerInterface):
             useful_progress_tokens=self.useful_progress_tokens,
             recompute_virtual_queue=self.recompute_virtual_queue,
             max_recompute_virtual_queue=self.max_recompute_virtual_queue,
+            admission_threshold=self._current_admission_threshold(),
             invalidation_to_useful_ratio=invalidation_to_useful_ratio,
             recompute_amplification_ratio=recompute_amplification_ratio,
             prefix_cache_stats=prefix_cache_stats,

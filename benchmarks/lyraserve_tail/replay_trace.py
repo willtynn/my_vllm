@@ -285,6 +285,7 @@ Z_TIMESERIES_METRICS = {
     "waiting_requests": "vllm:num_requests_waiting",
     "recompute_virtual_queue": "vllm:recompute_virtual_queue",
     "reported_max_recompute_virtual_queue": "vllm:max_recompute_virtual_queue",
+    "admission_threshold": "vllm:admission_threshold",
     "recompute_arrival_tokens": "vllm:recompute_arrival_tokens",
     "recomputed_tokens": "vllm:recomputed_tokens",
     "useful_progress_tokens": "vllm:useful_progress_tokens",
@@ -354,6 +355,15 @@ def summarize_z_timeseries(
             float(sample[name]) for sample in samples if sample.get(name) is not None
         ]
         summary[name] = values[-1] if values else None
+    values = [
+        float(sample["admission_threshold"])
+        for sample in samples
+        if sample.get("admission_threshold") is not None
+    ]
+    summary["mean_admission_threshold"] = mean(values) if values else None
+    summary["min_admission_threshold"] = min(values) if values else None
+    summary["max_admission_threshold"] = max(values) if values else None
+    summary["final_admission_threshold"] = values[-1] if values else None
     return summary
 
 

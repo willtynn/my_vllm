@@ -508,6 +508,10 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             "vllm:max_recompute_virtual_queue",
             "Maximum observed recomputation virtual queue Z(t).",
         )
+        self.gauge_admission_threshold = make_tail_gauge(
+            "vllm:admission_threshold",
+            "Current committed-ratio upper threshold used for pressure admission.",
+        )
         self.gauge_invalidation_to_useful_ratio = make_tail_gauge(
             "vllm:invalidation_to_useful_ratio",
             "Cumulative invalidated-work to useful-progress ratio.",
@@ -1127,6 +1131,9 @@ class PrometheusStatLogger(AggregateStatLoggerBase):
             )
             self.gauge_max_recompute_virtual_queue[engine_idx].set(
                 scheduler_stats.max_recompute_virtual_queue
+            )
+            self.gauge_admission_threshold[engine_idx].set(
+                scheduler_stats.admission_threshold
             )
             self.gauge_invalidation_to_useful_ratio[engine_idx].set(
                 scheduler_stats.invalidation_to_useful_ratio
