@@ -1,0 +1,408 @@
+{
+  "aggregate": {
+    "burstgpt_gpt4_start0_n1200_scale32": {
+      "fixed_admission_08": {
+        "attribution": {
+          "capacity_preemptions": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "capacity_recompute_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "initial_queue_time_total_s": {
+            "ci95_half_width": 0.0,
+            "mean": 2.5187570694833994,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "invalidation_to_useful_ratio": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_initial_queue_time_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.00223492197824614,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_requeue_time_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "preemptions": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "pressure_admission_deferrals": {
+            "ci95_half_width": 0.0,
+            "mean": 36.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_amplification_ratio": {
+            "ci95_half_width": 0.0,
+            "mean": 1.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_arrival_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recomputed_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "requeue_time_total_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "useful_progress_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 1467367.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        },
+        "summary": {
+          "long_request_count": {
+            "ci95_half_width": 0.0,
+            "mean": 282.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "long_request_latency_vs_sequence_slope": {
+            "ci95_half_width": 0.0,
+            "mean": -0.0011078643419658704,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "long_request_output_token_cutoff": {
+            "ci95_half_width": 0.0,
+            "mean": 614.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "makespan_s": {
+            "ci95_half_width": 0.0,
+            "mean": 3398.513584371656,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.22925168089568615,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 43.83232227526605,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.9560752734541893,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.02004545323126293,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 7.3734913723374556,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.12477242470376498,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "measured_requests": {
+            "ci95_half_width": 0.0,
+            "mean": 1140.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "output_throughput_tokens_per_s": {
+            "ci95_half_width": 0.0,
+            "mean": 120.15046868659076,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.018707716837525368,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 5.941523255780339,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.018707716837525368,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.07345801778137684,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 5.941523255780339,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.022807283326983452,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 18.474305640906096,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.022807283326983452,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.3607655093073845,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 18.474305640906096,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.03133543021976948,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 25.595888441428542,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.03133543021976948,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.609284546226263,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 25.595888441428542,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "request_throughput_rps": {
+            "ci95_half_width": 0.0,
+            "mean": 0.33132131799560943,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "requests": {
+            "ci95_half_width": 0.0,
+            "mean": 1200.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "successful": {
+            "ci95_half_width": 0.0,
+            "mean": 1126.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "warmup_discarded": {
+            "ci95_half_width": 0.0,
+            "mean": 60.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        },
+        "z_stability": {
+          "final_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "reported_max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "samples": {
+            "ci95_half_width": 0.0,
+            "mean": 6598.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        }
+      }
+    }
+  },
+  "config": "/home/wangteng/my_vllm/benchmarks/lyraserve_tail/motivation/configs/experiment.yaml",
+  "execution_fingerprint": "3c01eef8b2568af9d71fbb834d4a2bb3ed7fc9119a55e2d749805aa36d2224ec",
+  "experiment": "F1_baselines",
+  "model": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+  "progress": {
+    "completed": 1,
+    "remaining": 0,
+    "total": 1
+  },
+  "records": [
+    {
+      "attribution": {
+        "capacity_preemptions": 0.0,
+        "capacity_recompute_tokens": 0.0,
+        "initial_queue_time_total_s": 2.5187570694833994,
+        "invalidation_to_useful_ratio": 0.0,
+        "max_recompute_virtual_queue": 0.0,
+        "mean_initial_queue_time_s": 0.00223492197824614,
+        "mean_requeue_time_s": 0.0,
+        "preemptions": 0.0,
+        "pressure_admission_deferrals": 36.0,
+        "recompute_amplification_ratio": 1.0,
+        "recompute_arrival_tokens": 0.0,
+        "recompute_tokens": 0.0,
+        "recomputed_tokens": 0.0,
+        "requeue_time_total_s": 0.0,
+        "useful_progress_tokens": 1467367.0
+      },
+      "repetition": 1,
+      "result": "/home/wangteng/my_vllm/benchmark_results/motivation/results_fixed08_scale32/burstgpt_gpt4_start0_n1200_scale32/repeat_001/fixed_admission_08.json",
+      "summary": {
+        "long_request_count": 282,
+        "long_request_latency_vs_sequence_slope": -0.0011078643419658704,
+        "long_request_output_token_cutoff": 614.0,
+        "makespan_s": 3398.513584371656,
+        "max_itl_s": 0.22925168089568615,
+        "max_latency_s": 43.83232227526605,
+        "max_ttft_s": 0.9560752734541893,
+        "mean_itl_s": 0.02004545323126293,
+        "mean_latency_s": 7.3734913723374556,
+        "mean_ttft_s": 0.12477242470376498,
+        "measured_requests": 1140,
+        "output_throughput_tokens_per_s": 120.15046868659076,
+        "p50_itl_s": 0.018707716837525368,
+        "p50_latency_s": 5.941523255780339,
+        "p50_tbt_s": 0.018707716837525368,
+        "p50_ttft_s": 0.07345801778137684,
+        "p50_ttlt_s": 5.941523255780339,
+        "p95_itl_s": 0.022807283326983452,
+        "p95_latency_s": 18.474305640906096,
+        "p95_tbt_s": 0.022807283326983452,
+        "p95_ttft_s": 0.3607655093073845,
+        "p95_ttlt_s": 18.474305640906096,
+        "p99_itl_s": 0.03133543021976948,
+        "p99_latency_s": 25.595888441428542,
+        "p99_tbt_s": 0.03133543021976948,
+        "p99_ttft_s": 0.609284546226263,
+        "p99_ttlt_s": 25.595888441428542,
+        "request_throughput_rps": 0.33132131799560943,
+        "requests": 1200,
+        "successful": 1126,
+        "ttft_slo_attainment": null,
+        "ttlt_slo_attainment": null,
+        "warmup_discarded": 60
+      },
+      "trace": "/home/wangteng/my_vllm/benchmark_results/motivation/workloads/burstgpt_gpt4_start0_n1200_scale32.jsonl",
+      "trace_label": "burstgpt_gpt4_start0_n1200_scale32",
+      "treatment": "fixed_admission_08",
+      "z_stability": {
+        "final_recompute_virtual_queue": 0.0,
+        "max_recompute_virtual_queue": 0.0,
+        "mean_recompute_virtual_queue": 0.0,
+        "reported_max_recompute_virtual_queue": 0.0,
+        "samples": 6598.0
+      }
+    }
+  ],
+  "repetitions": 1,
+  "serial_execution": true,
+  "traces": [
+    {
+      "label": "burstgpt_gpt4_start0_n1200_scale32",
+      "path": "/home/wangteng/my_vllm/benchmark_results/motivation/workloads/burstgpt_gpt4_start0_n1200_scale32.jsonl"
+    }
+  ],
+  "treatments": [
+    "fixed_admission_08"
+  ]
+}

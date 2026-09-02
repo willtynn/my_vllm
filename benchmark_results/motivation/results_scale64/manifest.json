@@ -1,0 +1,408 @@
+{
+  "aggregate": {
+    "burstgpt_gpt4_start0_n1200_scale64": {
+      "default_fcfs": {
+        "attribution": {
+          "capacity_preemptions": {
+            "ci95_half_width": 0.0,
+            "mean": 1054.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "capacity_recompute_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 2127458.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "initial_queue_time_total_s": {
+            "ci95_half_width": 0.0,
+            "mean": 20608.401712145656,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "invalidation_to_useful_ratio": {
+            "ci95_half_width": 0.0,
+            "mean": 1.4477979426231962,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 2068514.499999978,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_initial_queue_time_s": {
+            "ci95_half_width": 0.0,
+            "mean": 18.173193749687528,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_requeue_time_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.1535514939635519,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "preemptions": {
+            "ci95_half_width": 0.0,
+            "mean": 1054.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "pressure_admission_deferrals": {
+            "ci95_half_width": 0.0,
+            "mean": 0.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_amplification_ratio": {
+            "ci95_half_width": 0.0,
+            "mean": 2.447797942623196,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_arrival_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 2127458.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recompute_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 2127458.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "recomputed_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 2127458.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "requeue_time_total_s": {
+            "ci95_half_width": 0.0,
+            "mean": 174.12739415466785,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "useful_progress_tokens": {
+            "ci95_half_width": 0.0,
+            "mean": 1469444.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        },
+        "summary": {
+          "long_request_count": {
+            "ci95_half_width": 0.0,
+            "mean": 282.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "long_request_latency_vs_sequence_slope": {
+            "ci95_half_width": 0.0,
+            "mean": -0.026660901779232124,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "long_request_output_token_cutoff": {
+            "ci95_half_width": 0.0,
+            "mean": 614.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "makespan_s": {
+            "ci95_half_width": 0.0,
+            "mean": 1706.4011041000485,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 11.072997063398361,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 148.99770876392722,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 99.49321747384965,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.033603495444780807,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 30.885692103287838,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 18.73433183267428,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "measured_requests": {
+            "ci95_half_width": 0.0,
+            "mean": 1140.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "output_throughput_tokens_per_s": {
+            "ci95_half_width": 0.0,
+            "mean": 239.29485220027078,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.021470006555318832,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 12.839650969952345,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.021470006555318832,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.166932575404644,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p50_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 12.839650969952345,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.20163526758551598,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 107.01138128526509,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.20163526758551598,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 78.64740770682693,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p95_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 107.01138128526509,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_itl_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.20546280592679977,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_latency_s": {
+            "ci95_half_width": 0.0,
+            "mean": 130.0098261833191,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_tbt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 0.20546280592679977,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_ttft_s": {
+            "ci95_half_width": 0.0,
+            "mean": 91.24165300279856,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "p99_ttlt_s": {
+            "ci95_half_width": 0.0,
+            "mean": 130.0098261833191,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "request_throughput_rps": {
+            "ci95_half_width": 0.0,
+            "mean": 0.6598683025312794,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "requests": {
+            "ci95_half_width": 0.0,
+            "mean": 1200.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "successful": {
+            "ci95_half_width": 0.0,
+            "mean": 1126.0,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "warmup_discarded": {
+            "ci95_half_width": 0.0,
+            "mean": 60.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        },
+        "z_stability": {
+          "final_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 2007539.3999994537,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 2068447.8999999778,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "mean_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 1414393.470730063,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "reported_max_recompute_virtual_queue": {
+            "ci95_half_width": 0.0,
+            "mean": 2068514.499999978,
+            "n": 1,
+            "stdev": 0.0
+          },
+          "samples": {
+            "ci95_half_width": 0.0,
+            "mean": 3314.0,
+            "n": 1,
+            "stdev": 0.0
+          }
+        }
+      }
+    }
+  },
+  "config": "/home/wangteng/my_vllm/benchmarks/lyraserve_tail/motivation/configs/experiment.yaml",
+  "execution_fingerprint": "fcd2aabef42b93c7f7d56b9d7e53a676670beabc41493a29325ee425006bfd2b",
+  "experiment": "F1_baselines",
+  "model": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+  "progress": {
+    "completed": 1,
+    "remaining": 0,
+    "total": 1
+  },
+  "records": [
+    {
+      "attribution": {
+        "capacity_preemptions": 1054.0,
+        "capacity_recompute_tokens": 2127458.0,
+        "initial_queue_time_total_s": 20608.401712145656,
+        "invalidation_to_useful_ratio": 1.4477979426231962,
+        "max_recompute_virtual_queue": 2068514.499999978,
+        "mean_initial_queue_time_s": 18.173193749687528,
+        "mean_requeue_time_s": 0.1535514939635519,
+        "preemptions": 1054.0,
+        "pressure_admission_deferrals": 0.0,
+        "recompute_amplification_ratio": 2.447797942623196,
+        "recompute_arrival_tokens": 2127458.0,
+        "recompute_tokens": 2127458.0,
+        "recomputed_tokens": 2127458.0,
+        "requeue_time_total_s": 174.12739415466785,
+        "useful_progress_tokens": 1469444.0
+      },
+      "repetition": 1,
+      "result": "/home/wangteng/my_vllm/benchmark_results/motivation/results_scale64/burstgpt_gpt4_start0_n1200_scale64/repeat_001/default_fcfs.json",
+      "summary": {
+        "long_request_count": 282,
+        "long_request_latency_vs_sequence_slope": -0.026660901779232124,
+        "long_request_output_token_cutoff": 614.0,
+        "makespan_s": 1706.4011041000485,
+        "max_itl_s": 11.072997063398361,
+        "max_latency_s": 148.99770876392722,
+        "max_ttft_s": 99.49321747384965,
+        "mean_itl_s": 0.033603495444780807,
+        "mean_latency_s": 30.885692103287838,
+        "mean_ttft_s": 18.73433183267428,
+        "measured_requests": 1140,
+        "output_throughput_tokens_per_s": 239.29485220027078,
+        "p50_itl_s": 0.021470006555318832,
+        "p50_latency_s": 12.839650969952345,
+        "p50_tbt_s": 0.021470006555318832,
+        "p50_ttft_s": 0.166932575404644,
+        "p50_ttlt_s": 12.839650969952345,
+        "p95_itl_s": 0.20163526758551598,
+        "p95_latency_s": 107.01138128526509,
+        "p95_tbt_s": 0.20163526758551598,
+        "p95_ttft_s": 78.64740770682693,
+        "p95_ttlt_s": 107.01138128526509,
+        "p99_itl_s": 0.20546280592679977,
+        "p99_latency_s": 130.0098261833191,
+        "p99_tbt_s": 0.20546280592679977,
+        "p99_ttft_s": 91.24165300279856,
+        "p99_ttlt_s": 130.0098261833191,
+        "request_throughput_rps": 0.6598683025312794,
+        "requests": 1200,
+        "successful": 1126,
+        "ttft_slo_attainment": null,
+        "ttlt_slo_attainment": null,
+        "warmup_discarded": 60
+      },
+      "trace": "/home/wangteng/my_vllm/benchmark_results/motivation/workloads/burstgpt_gpt4_start0_n1200_scale64.jsonl",
+      "trace_label": "burstgpt_gpt4_start0_n1200_scale64",
+      "treatment": "default_fcfs",
+      "z_stability": {
+        "final_recompute_virtual_queue": 2007539.3999994537,
+        "max_recompute_virtual_queue": 2068447.8999999778,
+        "mean_recompute_virtual_queue": 1414393.470730063,
+        "reported_max_recompute_virtual_queue": 2068514.499999978,
+        "samples": 3314.0
+      }
+    }
+  ],
+  "repetitions": 1,
+  "serial_execution": true,
+  "traces": [
+    {
+      "label": "burstgpt_gpt4_start0_n1200_scale64",
+      "path": "/home/wangteng/my_vllm/benchmark_results/motivation/workloads/burstgpt_gpt4_start0_n1200_scale64.jsonl"
+    }
+  ],
+  "treatments": [
+    "default_fcfs"
+  ]
+}

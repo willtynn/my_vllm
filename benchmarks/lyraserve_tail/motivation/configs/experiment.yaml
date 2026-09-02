@@ -24,7 +24,7 @@ replay:
   warmup_requests: 60
 
 experiment:
-  repetitions: 3
+  repetitions: 1
   treatments:
     - default_fcfs
     - fixed_admission_07

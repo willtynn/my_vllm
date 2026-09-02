@@ -76,3 +76,16 @@ time. This directly exposes the capacity consumed by lock-in recomputation.
 
 The CSV, JSON, Markdown report, and figure are written to
 `benchmark_results/motivation/analysis/`.
+
+For a load-scaling motivation figure, use a common post-warmup observation
+window. This prevents the fixed request count and compressed trace horizon from
+making goodput grow mechanically with `arrival_scale`:
+
+```bash
+.venv/bin/python \
+  benchmarks/lyraserve_tail/motivation/analyze_burstgpt_results.py \
+  --scales 32 40 48 56 64 \
+  --repetition 1 \
+  --measurement-window-s 1200 \
+  --output-dir benchmark_results/motivation/analysis_scale32_64_repeat01_window1200
+```
