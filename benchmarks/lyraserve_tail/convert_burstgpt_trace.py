@@ -86,9 +86,6 @@ def load_burstgpt_csv(path: Path) -> list[BurstGPTRequest]:
         for source_index, row in enumerate(reader):
             # A caller-provided source may intentionally be a prefix and can
             # end with an incomplete irrelevant row while it is being copied.
-            # Only GPT-4 rows participate in this workload.
-            if row.get("Model") != "GPT-4":
-                continue
             try:
                 timestamp_s = float(row["Timestamp"])
             except (KeyError, TypeError, ValueError) as error:
@@ -130,7 +127,7 @@ def load_burstgpt_csv(path: Path) -> list[BurstGPTRequest]:
             )
     if len(rows) < 2:
         raise ValueError(
-            "BurstGPT trace must contain at least two valid GPT-4 requests"
+            "BurstGPT trace must contain at least two valid -4requests"
         )
     return rows
 

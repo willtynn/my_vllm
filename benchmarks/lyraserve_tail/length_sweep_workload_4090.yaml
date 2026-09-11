@@ -1,0 +1,28 @@
+# Controlled length experiment derived from the current Azure 8213 arrival trace.
+# Every generated trace keeps exactly the same request IDs and arrival timestamps.
+schema_version: 1
+source_trace: benchmark_results/4090/workload/azure_start8213_n1200_scale0p8.jsonl
+output_dir: benchmark_results/4090/workload/length_sweep_start8213_scale0p8
+warmup_requests: 60
+max_model_len: 8192
+
+# Close to the measured means of the original Azure 8213 window.
+baseline:
+  prompt_tokens: 1440
+  output_tokens: 150
+
+# Input experiment: output is held at 150 tokens.
+input_sweep:
+  prompt_tokens:
+    - 512
+    - 1024
+    - 2048
+    - 4096
+
+# Output experiment: input is held at 1440 tokens.
+output_sweep:
+  output_tokens:
+    - 32
+    - 64
+    - 256
+    - 512

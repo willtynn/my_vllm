@@ -206,3 +206,42 @@ def test_f1_can_select_one_treatment(tmp_path, monkeypatch) -> None:
     assert calls == ["ema_utilization"]
     manifest = json.loads((tmp_path / "results/manifest.json").read_text())
     assert manifest["treatments"] == ["ema_utilization"]
+
+
+def test_f1_can_override_repetitions_for_resumable_screening(
+    tmp_path, monkeypatch
+) -> None:
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(_config(repetitions=3)), encoding="utf-8")
+    trace = tmp_path / "trace.jsonl"
+    trace.write_text("{}\n", encoding="utf-8")
+    calls = []
+
+    def fake_run_trace(config, treatment, trace_path, result_path, *, dry_run=False):
+        calls.append((treatment, result_path))
+        _complete_result(result_path)
+        return {"server_command": [], "replay_command": []}
+
+    monkeypatch.setattr(run_f1_baselines, "run_trace", fake_run_trace)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_f1_baselines.py",
+            "--config",
+            str(config_path),
+            "--repetitions",
+            "1",
+            "--trace",
+            f"dynamic={trace}",
+            "--output-dir",
+            str(tmp_path / "results"),
+        ],
+    )
+
+    run_f1_baselines.main()
+
+    assert len(calls) == 2
+    manifest = json.loads((tmp_path / "results/manifest.json").read_text())
+    assert manifest["repetitions"] == 1
+    assert manifest["progress"] == {"completed": 2, "remaining": 0, "total": 2}

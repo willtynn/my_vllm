@@ -93,6 +93,7 @@ class Scheduler(SchedulerInterface):
             defaultdict(set) if include_finished_set else None
         )
         self.prev_step_scheduled_req_ids: set[str] = set()
+        self._schedule_step = 0
 
         # Scheduling constraints.
         self.max_num_running_reqs = self.scheduler_config.max_num_seqs
@@ -363,37 +364,37 @@ class Scheduler(SchedulerInterface):
         free_blocks = self.kv_cache_manager.block_pool.get_num_free_blocks()
         return max(free_blocks - reserved_growth, 0)
 
-    def _estimate_running_growth_demand_blocks(self) -> int:
-        """Reserve only blocks that a live request can cross into next step."""
-        growth_blocks = 0
-        remaining_budget = self.max_num_scheduled_tokens
-        for request in self.running:
-            if remaining_budget == 0:
-                break
-            pending_tokens = max(
-                request.num_tokens_with_spec
-                + request.num_output_placeholders
-                - request.num_computed_tokens,
-                0,
-            )
-            if pending_tokens == 0:
-                continue
-            threshold = self.scheduler_config.long_prefill_token_threshold
-            if 0 < threshold < pending_tokens:
-                pending_tokens = threshold
-            next_step_tokens = min(pending_tokens, remaining_budget)
-            remaining_budget -= next_step_tokens
-            required_blocks = math.ceil(
-                (
-                    request.num_computed_tokens
-                    + next_step_tokens
-                    + self.num_lookahead_tokens
-                )
-                / self.block_size
-            )
-            allocated_blocks = self._request_allocated_block_count(request)
-            growth_blocks += max(required_blocks - allocated_blocks, 0)
-        return growth_blocks
+    # def _estimate_running_growth_demand_blocks(self) -> int:
+    #     """Reserve only blocks that a live request can cross into next step."""
+    #     growth_blocks = 0
+    #     remaining_budget = self.max_num_scheduled_tokens
+    #     for request in self.running:
+    #         if remaining_budget == 0:
+    #             break
+    #         pending_tokens = max(
+    #             request.num_tokens_with_spec
+    #             + request.num_output_placeholders
+    #             - request.num_computed_tokens,
+    #             0,
+    #         )
+    #         if pending_tokens == 0:
+    #             continue
+    #         threshold = self.scheduler_config.long_prefill_token_threshold
+    #         if 0 < threshold < pending_tokens:
+    #             pending_tokens = threshold
+    #         next_step_tokens = min(pending_tokens, remaining_budget)
+    #         remaining_budget -= next_step_tokens
+    #         required_blocks = math.ceil(
+    #             (
+    #                 request.num_computed_tokens
+    #                 + next_step_tokens
+    #                 + self.num_lookahead_tokens
+    #             )
+    #             / self.block_size
+    #         )
+    #         allocated_blocks = self._request_allocated_block_count(request)
+    #         growth_blocks += max(required_blocks - allocated_blocks, 0)
+    #     return growth_blocks
 
     def _record_cached_progress(
         self,
@@ -423,7 +424,53 @@ class Scheduler(SchedulerInterface):
             new_position,
         )
 
-    def _update_recompute_virtual_queue(self) -> None:
+    def _memory_pressure_horizon(self) -> tuple[int, float, float]:
+        """Return free blocks, next-step block growth, and their horizon.
+
+        Decode growth is represented by its expectation of one token per
+        request per step, avoiding block-boundary pulses. In-flight prefills
+        contribute the prompt tokens that can run in the next step, subject to
+        the configured chunk and aggregate scheduler token budgets.
+
+        Prefix-cache hits are already included in ``num_computed_tokens`` once
+        a request is admitted, so subtracting ``num_cached_tokens`` again here
+        would double count them.
+        """
+        free_blocks = self.kv_cache_manager.block_pool.get_num_free_blocks()
+        remaining_token_budget = self.max_num_scheduled_tokens
+        next_step_growth_tokens = 0
+
+        for request in self.running:
+            if remaining_token_budget <= 0:
+                break
+
+            remaining_prefill_tokens = max(
+                request.num_prompt_tokens - request.num_computed_tokens,
+                0,
+            )
+            if remaining_prefill_tokens > 0:
+                chunk_tokens = remaining_prefill_tokens
+                threshold = self.scheduler_config.long_prefill_token_threshold
+                if 0 < threshold < chunk_tokens:
+                    chunk_tokens = threshold
+            else:
+                chunk_tokens = 1
+
+            scheduled_tokens = min(chunk_tokens, remaining_token_budget)
+            next_step_growth_tokens += scheduled_tokens
+            remaining_token_budget -= scheduled_tokens
+
+        growth_blocks_per_step = next_step_growth_tokens / self.block_size
+        memory_horizon_steps = (
+            math.inf
+            if growth_blocks_per_step == 0.0
+            else free_blocks / growth_blocks_per_step
+        )
+        return free_blocks, growth_blocks_per_step, memory_horizon_steps
+
+    def _update_recompute_virtual_queue(
+        self, total_num_scheduled_tokens: int = 0
+    ) -> None:
         arrivals = self.recompute_arrival_tokens - self._virtual_queue_last_arrivals
         useful_progress = (
             self.useful_progress_tokens - self._virtual_queue_last_useful_progress
@@ -501,12 +548,8 @@ class Scheduler(SchedulerInterface):
     def _pressure_admission_permits(self, num_new_tokens: int) -> bool:
         usage = self.kv_cache_manager.usage
         upper = self._current_admission_threshold()
-        marginal_blocks = max(math.ceil(num_new_tokens / self.block_size), 1)
-        committed_ratio = (
-            usage
-            + (self._estimate_running_growth_demand_blocks() + marginal_blocks)
-            / self.total_kv_blocks
-        )
+        capacity_tokens = max(self.total_kv_blocks * self.block_size, 1)
+        committed_ratio = usage + num_new_tokens / capacity_tokens
         # The projected footprint is request-specific: a large request can be
         # deferred while a later short request still fits below the target.
         return committed_ratio <= upper
@@ -1076,6 +1119,24 @@ class Scheduler(SchedulerInterface):
 
         with record_function_or_nullcontext("schedule: update_after_schedule"):
             self._update_after_schedule(scheduler_output)
+
+        # free_blocks, growth_blocks_per_step, memory_horizon_steps = (
+        #     self._memory_pressure_horizon()
+        # )
+        # self._schedule_step += 1
+        # logger.info(
+        #     "Scheduler step %d: total_num_scheduled_tokens=%d, usage=%f, "
+        #     "admission=%f, running=%d, waiting=%d, F=%d, g=%f, T=%f",
+        #     self._schedule_step,
+        #     scheduler_output.total_num_scheduled_tokens,
+        #     self.kv_cache_manager.usage,
+        #     self._current_admission_threshold(),
+        #     len(self.running),
+        #     len(self.waiting),
+        #     free_blocks,
+        #     growth_blocks_per_step,
+        #     memory_horizon_steps,
+        # )
         return scheduler_output
 
     def _preempt_request(
@@ -1142,7 +1203,9 @@ class Scheduler(SchedulerInterface):
             if request.has_encoder_inputs:
                 self._free_encoder_inputs(request)
 
-        self._update_recompute_virtual_queue()
+        self._update_recompute_virtual_queue(
+            scheduler_output.total_num_scheduled_tokens
+        )
 
         # Clear the finished request IDs.
         # NOTE: We shouldn't do self.finished_req_ids.clear() here because

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate one BurstGPT GPT-4 workload from a three-parameter config."""
+"""Generate one BurstGPT workload from a three-parameter config."""
 
 from __future__ import annotations
 
@@ -23,8 +23,7 @@ except ImportError:
         load_burstgpt_csv,
     )
 
-DATASET = "gpt4"
-SOURCE_FILENAME = "BurstGPT_without_fails_2.csv"
+SOURCE_FILENAME = "BurstGPT_without_fails_1.csv"
 CONFIG_KEYS = {"window_start", "request_count", "arrival_scale"}
 
 
@@ -91,11 +90,9 @@ def main() -> None:
 
     config = load_workload_config(args.config)
     source_path = args.source_csv or args.source_dir / SOURCE_FILENAME
-    if args.source_csv is None:
-        ensure_source(DATASET, source_path, refresh=args.refresh_source)
 
     output = args.output_dir / (
-        f"burstgpt_gpt4_start{config.window_start}_n{config.request_count}_"
+        f"burstgpt_start{config.window_start}_n{config.request_count}_"
         f"scale{_scale_label(config.arrival_scale)}.jsonl"
     )
     convert_window(

@@ -1,8 +1,8 @@
 # Zero-based index into the filtered, successful GPT-4 request sequence.
-window_start: 0
+window_start: 500
 
 # Number of consecutive filtered GPT-4 requests to preserve.
 request_count: 1200
 
 # 2.0 doubles the arrival rate; 0.5 halves it.
-arrival_scale: 1.0
+arrival_scale: 100

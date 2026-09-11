@@ -291,6 +291,9 @@ Z_TIMESERIES_METRICS = {
     "useful_progress_tokens": "vllm:useful_progress_tokens",
     "invalidation_to_useful_ratio": "vllm:invalidation_to_useful_ratio",
     "recompute_amplification_ratio": "vllm:recompute_amplification_ratio",
+    "preemptions": "vllm:num_preemptions_total",
+    "capacity_preemptions": "vllm:capacity_preemptions",
+    "pressure_admission_deferrals": "vllm:pressure_admission_deferrals",
 }
 
 

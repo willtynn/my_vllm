@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import shlex
@@ -229,12 +230,25 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
+        "--port",
+        type=int,
+        help="Override server.port (useful for concurrent isolated runs).",
+    )
+    parser.add_argument(
+        "--cuda-visible-devices",
+        help="Override server.cuda_visible_devices for this run.",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Rerun even when --output already contains a complete result.",
     )
     args = parser.parse_args()
-    config = load_config(args.config)
+    config = copy.deepcopy(load_config(args.config))
+    if args.port is not None:
+        config["server"]["port"] = args.port
+    if args.cuda_visible_devices is not None:
+        config["server"]["cuda_visible_devices"] = args.cuda_visible_devices
     if result_is_complete(args.output) and not args.force:
         print(f"Skip completed result: {args.output}")
         return

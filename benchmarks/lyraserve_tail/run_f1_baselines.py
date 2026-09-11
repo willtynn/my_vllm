@@ -196,6 +196,11 @@ def main() -> None:
     )
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument(
+        "--repetitions",
+        type=int,
+        help="Override experiment.repetitions (use 1 for a resumable screening run).",
+    )
+    parser.add_argument(
         "--treatment",
         action="append",
         dest="selected_treatments",
@@ -209,7 +214,11 @@ def main() -> None:
 
     config = load_config(args.config)
     experiment = config.get("experiment", {})
-    repetitions = int(experiment.get("repetitions", 1))
+    repetitions = (
+        args.repetitions
+        if args.repetitions is not None
+        else int(experiment.get("repetitions", 1))
+    )
     treatments = (
         list(args.selected_treatments)
         if args.selected_treatments

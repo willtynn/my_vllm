@@ -1,0 +1,81 @@
+# Static-admission threshold sweep for the controlled input/output experiment.
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8001
+  cuda_visible_devices: "4"
+  startup_timeout_s: 1200
+  enforce_eager: false
+
+  args:
+    block_size: 16
+    gpu_memory_utilization: 0.75
+    max_model_len: 8192
+    max_num_seqs: 32
+    max_num_batched_tokens: 2048
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 14400
+  metrics_sample_interval_s: 0.5
+  warmup_requests: 60
+
+experiment:
+  # Use --repetitions 1 for screening, then resume with the configured 3.
+  repetitions: 3
+  treatments:
+    - static_threshold075
+    - static_threshold080
+    - static_threshold0825
+    - static_threshold085
+    - static_threshold0875
+    - static_threshold090
+    - static_threshold0925
+    - static_threshold095
+
+treatments:
+  static_threshold075:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.75
+
+  static_threshold080:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.80
+
+  static_threshold0825:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.825
+
+  static_threshold085:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.85
+
+  static_threshold0875:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.875
+
+  static_threshold090:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.90
+
+  static_threshold0925:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.925
+
+  static_threshold095:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.95

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import pytest
+
 from benchmarks.lyraserve_tail.replay_trace import (
     load_trace,
     parse_prometheus_metrics,

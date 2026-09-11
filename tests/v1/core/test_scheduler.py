@@ -105,6 +105,32 @@ def test_schedule(enable_prefix_caching: bool, prompt_logprobs: int | None):
         assert scheduler.running[i] == request
 
 
+def test_schedule_logs_total_num_scheduled_tokens(monkeypatch: pytest.MonkeyPatch):
+    scheduler = create_scheduler(model="Qwen/Qwen3-0.6B")
+    log_info = Mock()
+    monkeypatch.setattr("vllm.v1.core.sched.scheduler.logger.info", log_info)
+
+    first_output = scheduler.schedule()
+    second_output = scheduler.schedule()
+
+    expected_message = (
+        "Scheduler step %d: total_num_scheduled_tokens=%d, usage=%f, "
+        "admission=%f, running=%d, waiting=%d, F=%d, g=%f, T=%f"
+    )
+    assert len(log_info.call_args_list) == 2
+    for step, output, call in (
+        (1, first_output, log_info.call_args_list[0]),
+        (2, second_output, log_info.call_args_list[1]),
+    ):
+        args = call.args
+        assert args[0] == expected_message
+        assert args[1] == step
+        assert args[2] == output.total_num_scheduled_tokens
+        assert args[5:7] == (0, 0)
+        assert args[8] == 0.0
+        assert args[9] == float("inf")
+
+
 def test_schedule_multimodal_requests():
     scheduler = create_scheduler(model="llava-hf/llava-1.5-7b-hf")
     mm_positions = [[PlaceholderRange(offset=i, length=100)] for i in range(10)]

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import math
 from unittest.mock import Mock
 
 import pytest
@@ -64,6 +65,79 @@ def test_full_z_signal_tightens_shared_admission() -> None:
     assert not scheduler._pressure_admission_permits(16)
 
 
+def test_pressure_admission_projects_new_work_in_tokens() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        policy="static_threshold",
+        num_blocks=101,
+        block_size=16,
+        lyraserve_tail_admission_upper_ratio=0.8,
+    )
+    scheduler.kv_cache_manager.block_pool.get_usage = Mock(return_value=0.795)
+
+    # One token fits. Rounding it up to a full 16-token block would reject it.
+    assert scheduler._pressure_admission_permits(1)
+    assert not scheduler._pressure_admission_permits(16)
+
+
+def test_memory_pressure_horizon_uses_expected_decode_growth() -> None:
+    scheduler = create_scheduler(model=MODEL, block_size=16)
+    requests = create_requests(13, num_tokens=32)
+    for request in requests:
+        request.status = RequestStatus.RUNNING
+        request.num_computed_tokens = request.num_prompt_tokens
+    scheduler.running.extend(requests)
+    scheduler.kv_cache_manager.block_pool.get_num_free_blocks = Mock(return_value=81)
+
+    free_blocks, growth_blocks_per_step, memory_horizon_steps = (
+        scheduler._memory_pressure_horizon()
+    )
+
+    assert free_blocks == 81
+    assert growth_blocks_per_step == pytest.approx(13 / 16)
+    assert memory_horizon_steps == pytest.approx(81 / (13 / 16))
+
+
+def test_memory_pressure_horizon_counts_only_remaining_prefill() -> None:
+    scheduler = create_scheduler(
+        model=MODEL,
+        block_size=16,
+        max_num_batched_tokens=128,
+        long_prefill_token_threshold=64,
+    )
+    prefill, decode = create_requests(2, num_tokens=256)
+    prefill.status = RequestStatus.RUNNING
+    prefill.num_cached_tokens = 96
+    prefill.num_computed_tokens = 128
+    decode.status = RequestStatus.RUNNING
+    decode.num_computed_tokens = decode.num_prompt_tokens
+    scheduler.running.extend([prefill, decode])
+    scheduler.kv_cache_manager.block_pool.get_num_free_blocks = Mock(return_value=65)
+
+    free_blocks, growth_blocks_per_step, memory_horizon_steps = (
+        scheduler._memory_pressure_horizon()
+    )
+
+    # The cached prefix is already included in num_computed_tokens. The next
+    # prefill chunk contributes 64 tokens and decode contributes one token.
+    assert free_blocks == 65
+    assert growth_blocks_per_step == pytest.approx(65 / 16)
+    assert memory_horizon_steps == pytest.approx(16)
+
+
+def test_memory_pressure_horizon_is_infinite_without_growth() -> None:
+    scheduler = create_scheduler(model=MODEL)
+    scheduler.kv_cache_manager.block_pool.get_num_free_blocks = Mock(return_value=123)
+
+    free_blocks, growth_blocks_per_step, memory_horizon_steps = (
+        scheduler._memory_pressure_horizon()
+    )
+
+    assert free_blocks == 123
+    assert growth_blocks_per_step == 0.0
+    assert math.isinf(memory_horizon_steps)
+
+
 def test_current_admission_threshold_reports_z_tightening_and_floor() -> None:
     scheduler = create_scheduler(
         model=MODEL,
@@ -101,9 +175,7 @@ def test_hybrid_kv_groups_use_logical_token_capacity() -> None:
     assert scheduler.total_kv_blocks * scheduler.block_size == 24_480
 
     scheduler.recompute_virtual_queue = 4087.9
-    assert scheduler._current_admission_threshold() == pytest.approx(
-        0.814060536476255
-    )
+    assert scheduler._current_admission_threshold() == pytest.approx(0.814060536476255)
 
 
 def test_pressure_admission_rejection_preserves_fcfs_head() -> None:

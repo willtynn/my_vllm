@@ -1,0 +1,155 @@
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8000
+  cuda_visible_devices: "6"
+  startup_timeout_s: 1200
+
+
+  enforce_eager: false
+  args:
+    block_size: 16
+    gpu_memory_utilization: 0.75
+    max_model_len: 8192
+    max_num_seqs: 32
+    # max_num_batched_tokens: 8192
+    # long_prefill_token_threshold: 256
+
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 14400
+  metrics_sample_interval_s: 0.5
+  warmup_requests: 60
+
+experiment:
+  repetitions: 1
+  treatments:
+    # - full1
+    - full99
+    # - full85
+    # - full03
+    # - full05
+    # - full08
+    # - full15
+    - static_threshold99
+    - static_threshold95
+    - static_threshold9
+    - static_threshold85
+    - static_threshold8
+    - fcfs
+    # - ema_utilization
+    # - concur_aimd
+    # - bidkv
+    # - oracle_rate_limited
+    
+
+
+treatments:
+  fcfs:
+    scheduling_policy: fcfs
+
+  static_threshold99:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.99
+
+  static_threshold95:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.95
+
+  static_threshold9:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.9
+
+  static_threshold85:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.85
+
+  static_threshold8:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.8
+  
+  static_threshold75:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.75
+
+  static_threshold7:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.7
+
+  static_threshold65:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.65
+
+  static_threshold6:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.6
+
+  ema_utilization:
+    scheduling_policy: ema_utilization
+    args:
+      baseline_ema_alpha: 0.2
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_gain: 1.0
+
+  concur_aimd:
+    scheduling_policy: concur_aimd
+    args:
+      baseline_aimd_utilization_low: 0.6
+      baseline_aimd_utilization_high: 0.9
+      baseline_aimd_additive_increase: 1
+      baseline_aimd_multiplicative_decrease: 0.5
+
+  bidkv:
+    scheduling_policy: fcfs
+    args:
+      capacity_preemption_policy: bidkv
+      baseline_bidkv_pressure_threshold: 0.8
+      baseline_bidkv_sustain_seconds: 0.1
+      baseline_bidkv_cooldown_seconds: 1.5
+      baseline_bidkv_computed_weight: 1.0
+      baseline_bidkv_prompt_weight: 1.0
+      baseline_bidkv_preemption_weight: 1.0
+
+  oracle_rate_limited:
+    scheduling_policy: oracle_rate_limited
+
+  full1:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1
+
+  full99:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.99
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1
+
+  full85:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.85
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1
+  
