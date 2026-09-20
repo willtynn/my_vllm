@@ -1,0 +1,247 @@
+{
+  "design": {
+    "seed": 20260922,
+    "validation_seed": 20260923,
+    "warmup_requests": 40,
+    "screen_requests": 384,
+    "validation_requests": 1960,
+    "static_thresholds": [
+      0.8,
+      0.9,
+      0.95,
+      0.99
+    ],
+    "beta_values": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "dynamic_upper": 0.95,
+    "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "capacity",
+        "description": "Sustained arrivals, moderate output, test admission capacity cost",
+        "rps": 11.4,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.125,
+        "types": [
+          {
+            "weight": 1.0,
+            "prompt_tokens": 512,
+            "output_tokens": 128
+          }
+        ]
+      },
+      {
+        "name": "growth_mix",
+        "description": "Long decodes mixed with short jobs, test residency and recomputation pressure",
+        "rps": 4.7,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.125,
+        "types": [
+          {
+            "weight": 0.7,
+            "prompt_tokens": 512,
+            "output_tokens": 64
+          },
+          {
+            "weight": 0.3,
+            "prompt_tokens": 128,
+            "output_tokens": 1024
+          }
+        ]
+      },
+      {
+        "name": "burst",
+        "description": "Same length family as capacity, periodic refill bursts",
+        "rps": 9.0,
+        "period_s": 4.0,
+        "duty_cycle": 0.25,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.125,
+        "types": [
+          {
+            "weight": 1.0,
+            "prompt_tokens": 512,
+            "output_tokens": 128
+          }
+        ]
+      }
+    ]
+  },
+  "config": "benchmark_results/4090/kv_threshold_sweep_20260920/config.yaml",
+  "static_treatments": [
+    "static80",
+    "static90",
+    "static95",
+    "static99"
+  ],
+  "beta_treatments": [
+    "full_beta005",
+    "full_beta010",
+    "full_beta020",
+    "full_beta040"
+  ],
+  "traces": {
+    "capacity": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/capacity_screen.jsonl",
+        "profile": {
+          "name": "capacity",
+          "description": "Sustained arrivals, moderate output, test admission capacity cost",
+          "rps": 11.4,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 39.604755,
+        "sha256": "72fd73ddb72b074a931b0613e404e346968e99dc81d47dc0c878c23052806572"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/capacity_validation.jsonl",
+        "profile": {
+          "name": "capacity",
+          "description": "Sustained arrivals, moderate output, test admission capacity cost",
+          "rps": 11.4,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 177.8493657,
+        "sha256": "c6cca4f7a6fa6258d0985c7cb401cb5eaa8030fa4fc204cb005383958b6d26c3"
+      }
+    },
+    "growth_mix": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/growth_mix_screen.jsonl",
+        "profile": {
+          "name": "growth_mix",
+          "description": "Long decodes mixed with short jobs, test residency and recomputation pressure",
+          "rps": 4.7,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 0.7,
+              "prompt_tokens": 512,
+              "output_tokens": 64
+            },
+            {
+              "weight": 0.3,
+              "prompt_tokens": 128,
+              "output_tokens": 1024
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 87.50940573,
+        "sha256": "60a25138582aa046423855bf735a4729205cf249ad35fa9fda626f8a9577182f"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/growth_mix_validation.jsonl",
+        "profile": {
+          "name": "growth_mix",
+          "description": "Long decodes mixed with short jobs, test residency and recomputation pressure",
+          "rps": 4.7,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 0.7,
+              "prompt_tokens": 512,
+              "output_tokens": 64
+            },
+            {
+              "weight": 0.3,
+              "prompt_tokens": 128,
+              "output_tokens": 1024
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 422.82612105,
+        "sha256": "10cc34f055486902efab2cd6a569029c999a6aeae87467769c66f4f4c46dcc04"
+      }
+    },
+    "burst": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/burst_screen.jsonl",
+        "profile": {
+          "name": "burst",
+          "description": "Same length family as capacity, periodic refill bursts",
+          "rps": 9.0,
+          "period_s": 4.0,
+          "duty_cycle": 0.25,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 46.64150575,
+        "sha256": "4551a926335e80a13b67853bf7e668fab4ac0ef979ff62e1c9a2d9714136a902"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920/workload/burst_validation.jsonl",
+        "profile": {
+          "name": "burst",
+          "description": "Same length family as capacity, periodic refill bursts",
+          "rps": 9.0,
+          "period_s": 4.0,
+          "duty_cycle": 0.25,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 222.4189658,
+        "sha256": "4a4bae8bf40b05b11104dcdcad7e98b9e2b0193e792f53888d7c8800ee136509"
+      }
+    }
+  }
+}

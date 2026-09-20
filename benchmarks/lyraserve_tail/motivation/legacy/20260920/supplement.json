@@ -1,0 +1,28 @@
+{
+  "reason": "The prespecified 1.5x trace favored 0.99 over 0.90. Retain that result, repeat the original reference across the full threshold grid, and isolate within-train overlap while holding burst size, train period, request sequence, and long-run mean fixed.",
+  "design": {
+    "seed": 20260922, "validation_seed": 20260923,
+    "warmup_requests": 40, "screen_requests": 824, "validation_requests": 1960,
+    "static_thresholds": [0.8, 0.9, 0.95, 0.99], "beta_values": [],
+    "dynamic_upper": 0.99, "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "burst_train", "description": "Unchanged original reference, now retested across the full fixed-threshold grid",
+        "rps": 11.4, "period_s": 8.0, "duty_cycle": 0.125,
+        "active_periods": 3, "idle_periods": 1, "arrival_jitter": 0.1, "length_jitter": 0.0,
+        "types": [{"weight": 1.0, "prompt_tokens": 512, "output_tokens": 128}]
+      },
+      {
+        "name": "burst_train_compact_1p5x",
+        "description": "Diagnostic matched to burst_train_1p5x: same 136.8 requests per 1-second pulse and same 48-second train period, but pulses start at 0/8/16 instead of 0/12/24 seconds; average remains 8.55 req/s",
+        "rps": 17.1, "period_s": 8.0, "duty_cycle": 0.125,
+        "active_periods": 3, "idle_periods": 3, "arrival_jitter": 0.1, "length_jitter": 0.0,
+        "types": [{"weight": 1.0, "prompt_tokens": 512, "output_tokens": 128}]
+      }
+    ]
+  },
+  "methods": {
+    "burst_train": ["static99", "static90", "static95", "static80", "fcfs"],
+    "burst_train_compact_1p5x": ["static99", "static90"]
+  }
+}

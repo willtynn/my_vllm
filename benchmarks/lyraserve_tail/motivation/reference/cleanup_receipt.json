@@ -1,0 +1,82 @@
+{
+  "all_passed": true,
+  "local": {
+    "all_passed": true,
+    "host": "local",
+    "checked_at_utc": "2026-09-20T12:39:43.7698299Z",
+    "deleted": [
+      {
+        "path": "C:\\project\\my_vllm\\benchmark_results\\4090\\kv_plateau_20260920",
+        "files": 67,
+        "bytes": 26538026.0
+      },
+      {
+        "path": "C:\\project\\my_vllm\\benchmark_results\\4090\\kv_threshold_knee_20260920",
+        "files": 24,
+        "bytes": 13015512.0
+      },
+      {
+        "path": "C:\\project\\my_vllm\\benchmark_results\\4090\\kv_threshold_pressure_20260920",
+        "files": 75,
+        "bytes": 24044836.0
+      },
+      {
+        "path": "C:\\project\\my_vllm\\benchmark_results\\4090\\kv_threshold_sweep_20260920",
+        "files": 100,
+        "bytes": 16994504.0
+      },
+      {
+        "path": "C:\\project\\my_vllm\\benchmark_results\\4090\\kv_threshold_train_20260920",
+        "files": 24,
+        "bytes": 9426582.0
+      }
+    ],
+    "deleted_bytes": 90019460.0,
+    "protected_files_verified": 276
+  },
+  "alias": {
+    "all_passed": true,
+    "host": "alias",
+    "checked_at_utc": "2026-09-20T12:39:54.801798+00:00",
+    "deleted": [
+      {
+        "path": "benchmark_results/4090/kv_plateau_20260920",
+        "files": 67,
+        "bytes": 26538026,
+        "absolute_path": "/home/jacazjx/my_vllm/benchmark_results/4090/kv_plateau_20260920"
+      },
+      {
+        "path": "benchmark_results/4090/kv_threshold_knee_20260920",
+        "files": 24,
+        "bytes": 13015512,
+        "absolute_path": "/home/jacazjx/my_vllm/benchmark_results/4090/kv_threshold_knee_20260920"
+      },
+      {
+        "path": "benchmark_results/4090/kv_threshold_pressure_20260920",
+        "files": 75,
+        "bytes": 24044836,
+        "absolute_path": "/home/jacazjx/my_vllm/benchmark_results/4090/kv_threshold_pressure_20260920"
+      },
+      {
+        "path": "benchmark_results/4090/kv_threshold_sweep_20260920",
+        "files": 100,
+        "bytes": 16994504,
+        "absolute_path": "/home/jacazjx/my_vllm/benchmark_results/4090/kv_threshold_sweep_20260920"
+      },
+      {
+        "path": "benchmark_results/4090/kv_threshold_train_20260920",
+        "files": 24,
+        "bytes": 9426582,
+        "absolute_path": "/home/jacazjx/my_vllm/benchmark_results/4090/kv_threshold_train_20260920"
+      }
+    ],
+    "deleted_bytes": 90019460,
+    "protected_files_verified": 276,
+    "retained_runs_audited": 33,
+    "post_cleanup_tests_passed": 9,
+    "models_started": 0
+  },
+  "local_post_cleanup_tests_passed": 9,
+  "old_input_dependencies_removed": true,
+  "models_started": 0
+}

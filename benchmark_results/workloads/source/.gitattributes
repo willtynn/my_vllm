@@ -1,0 +1,3 @@
+# Preserve upstream dataset hashes on Windows and Linux.
+* -text
+*.csv -diff

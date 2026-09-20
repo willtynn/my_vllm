@@ -1,0 +1,242 @@
+{
+  "checked_at_utc": "2026-09-20T00:26:15.495735+00:00",
+  "all_passed": true,
+  "executions": [
+    "benchmark_results/4090/kv_threshold_sweep_20260920/screen/execution.json",
+    "benchmark_results/4090/kv_threshold_pressure_20260920/beta/cohort_burst/execution.json",
+    "benchmark_results/4090/kv_threshold_pressure_20260920/screen/execution.json",
+    "benchmark_results/4090/kv_threshold_pressure_20260920/validation/cohort_burst/execution.json",
+    "benchmark_results/4090/kv_threshold_knee_20260920/validation/capacity_knee/execution.json",
+    "benchmark_results/4090/kv_threshold_train_20260920/validation/burst_train/execution.json"
+  ],
+  "runs": 31,
+  "requests": 24176,
+  "measured_requests": 22936,
+  "runtime_sources_agree": true,
+  "current_sources_checked": true,
+  "runtime_source_sha256": {
+    "/home/jacazjx/my_vllm/benchmarks/lyraserve_tail/kv_plateau/run.py": "bbbf3d455f097f912bd1935fa425bde14970023de14405a70ce29ce675de8d66",
+    "/home/jacazjx/my_vllm/benchmarks/lyraserve_tail/kv_plateau/replay_observed.py": "1fe94116738657097c51a41032eaf1066ccdd6decfad6e0926e8ff9452fcde4d",
+    "vllm/v1/core/sched/scheduler.py": "0d7e208d862f5939627e5e9e505ecfb961d39c77c5291731b3ae72b6ee949648",
+    "benchmarks/lyraserve_tail/replay_trace.py": "bfdc5b674f3df473927e325a284d7160d468f9b28a23a69dd7cffa407938969a"
+  },
+  "results": [
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static80/capacity_screen.json",
+      "sha256": "2458a0f7adefc2c996c23fb8c164d3e535079103e43666bacf231ba3e4a209cd",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "72fd73ddb72b074a931b0613e404e346968e99dc81d47dc0c878c23052806572"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static90/capacity_screen.json",
+      "sha256": "bf8cf221e05864aff669d01036b977f192dda6811fcc4c695659ed374a3b4dbe",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "72fd73ddb72b074a931b0613e404e346968e99dc81d47dc0c878c23052806572"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static95/capacity_screen.json",
+      "sha256": "e5692e40fe485f79721314a3f67a83487becc1b130d04facae851abb7519f688",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "72fd73ddb72b074a931b0613e404e346968e99dc81d47dc0c878c23052806572"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static99/capacity_screen.json",
+      "sha256": "e318f5bc97b83b5a93dfa21aa71fef8c53d9bce43766a47b360ecb8f0319e471",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "72fd73ddb72b074a931b0613e404e346968e99dc81d47dc0c878c23052806572"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static80/growth_mix_screen.json",
+      "sha256": "409568f8506a10f3a23784e592bccbaec8fc15ca19de06208bd35690b2581e5e",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "60a25138582aa046423855bf735a4729205cf249ad35fa9fda626f8a9577182f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static90/growth_mix_screen.json",
+      "sha256": "4bc3607d4fd41b1f6089b97c60b9feac5f3c56575d9a3a6c9fedfc1b1bcc8cc4",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "60a25138582aa046423855bf735a4729205cf249ad35fa9fda626f8a9577182f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static95/growth_mix_screen.json",
+      "sha256": "e174f7203e36066fca53b9dcaa306dd4f16a97ec13c1f5147cb3ef74232b7570",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "60a25138582aa046423855bf735a4729205cf249ad35fa9fda626f8a9577182f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static99/growth_mix_screen.json",
+      "sha256": "2ed899e61ec2f9b5eb6c3a392efb817896d991b0f652095a22cff2c16640b136",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "60a25138582aa046423855bf735a4729205cf249ad35fa9fda626f8a9577182f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static80/burst_screen.json",
+      "sha256": "39cdc40a7fd37618afcf6decd23a432602a598137bff59e6f531b4ba51c2ff43",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "4551a926335e80a13b67853bf7e668fab4ac0ef979ff62e1c9a2d9714136a902"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static90/burst_screen.json",
+      "sha256": "1aecb2021af71a37f3b25d9dd464db4cabbe12e5f80ab1d148730a49f0482553",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "4551a926335e80a13b67853bf7e668fab4ac0ef979ff62e1c9a2d9714136a902"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static95/burst_screen.json",
+      "sha256": "20725fecb2878dd6819c5896f7fd9689ae80da1fd29802a4a102f8fec1af1bd5",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "4551a926335e80a13b67853bf7e668fab4ac0ef979ff62e1c9a2d9714136a902"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_sweep_20260920/screen/static99/burst_screen.json",
+      "sha256": "fb6c295e1e7f03249f4961bcedb19f91c7b70a5a19c125c873a7c7d838dadb68",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "4551a926335e80a13b67853bf7e668fab4ac0ef979ff62e1c9a2d9714136a902"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/beta/cohort_burst/full_beta005/cohort_burst_screen.json",
+      "sha256": "7e12b91ad252a0042135398785295aacd46bdb82581bae68ab5a0cb54144473f",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/beta/cohort_burst/full_beta010/cohort_burst_screen.json",
+      "sha256": "08dc94ba167955fe5fa88a5cbcafc687489f3c37aade3e192f47d1c21bd9bf39",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/beta/cohort_burst/full_beta020/cohort_burst_screen.json",
+      "sha256": "2a46980a1089709c0f6ea9ccef3e2d0d91342fc89dd0d4436b7cebefa7c1395a",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/beta/cohort_burst/full_beta040/cohort_burst_screen.json",
+      "sha256": "f7b646bf370ca7cda4bfbbda46b3856c04408d1d3a4223baf2105067db6a60b8",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static99/growth_pressure_screen.json",
+      "sha256": "024ee18404b444e926e7b84d01e60017ed7d3b455edae6a963a6fc1c26267825",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "684279fee3e47c2edd703fbf03d4cdbeefcbae75995ce1e80fc7b5a8ce8d40d3"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static95/growth_pressure_screen.json",
+      "sha256": "a3ae15808d642e3eb5a63556c7d5b0a68b8c0e8885661b4c08ecb6cdc9fba985",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "684279fee3e47c2edd703fbf03d4cdbeefcbae75995ce1e80fc7b5a8ce8d40d3"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static90/growth_pressure_screen.json",
+      "sha256": "8ff11d3925c469074a1e4bf6e468f31c0ae6b8b2ce888e7a758871228bb350ba",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "684279fee3e47c2edd703fbf03d4cdbeefcbae75995ce1e80fc7b5a8ce8d40d3"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static80/growth_pressure_screen.json",
+      "sha256": "caa520b52c7621778c0d07b2b7681cfc7b99439cd9a42783c4d709aaa8fa617e",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "684279fee3e47c2edd703fbf03d4cdbeefcbae75995ce1e80fc7b5a8ce8d40d3"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static99/cohort_burst_screen.json",
+      "sha256": "4a33cb3ce1d50f71e229873f94020ee6fe64eda73bfcfe195e7c21ab31336cda",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static95/cohort_burst_screen.json",
+      "sha256": "94fcf0fad4070c44422b915d7ada5397e130e35dcca465dd0ed2bc9837fd159d",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static90/cohort_burst_screen.json",
+      "sha256": "b6c1729d173d18b80726eddbd37393758e78124074c874b6bab3f4e0e9490c51",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/screen/static80/cohort_burst_screen.json",
+      "sha256": "2ead41da8c6c5282bfdc2dc0b1ddb11bcd88e34dad214e0f207aba5ad1c6e120",
+      "requests": 424,
+      "measured_requests": 384,
+      "trace_sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/validation/cohort_burst/static90/cohort_burst_validation.json",
+      "sha256": "f0b91db8dbb1e449f58c50ceed2fb8ce2a28dbc005d1162f3ce7ec65ef704c5f",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "6ad8bac4250bd582f6897f1d174061ba99e1aafaf7b3f6af76e7ad6e8b1cd80f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_pressure_20260920/validation/cohort_burst/static99/cohort_burst_validation.json",
+      "sha256": "519dbac6dea087d6cf1a3d23c2afb976b3fad729eb0ab1cfde4eb5644cfde184",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "6ad8bac4250bd582f6897f1d174061ba99e1aafaf7b3f6af76e7ad6e8b1cd80f"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_knee_20260920/validation/capacity_knee/static99/capacity_knee_validation.json",
+      "sha256": "c739a37e87f07c53a389e5ab6a03e2560f4c8bb50edf680bd5636778e2ae8dc6",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_knee_20260920/validation/capacity_knee/static95/capacity_knee_validation.json",
+      "sha256": "5c88934686d67bcc7ed51d9b062f4be63fb837aa17305ca4a2b56a30ec3e7cd1",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_knee_20260920/validation/capacity_knee/static90/capacity_knee_validation.json",
+      "sha256": "5a4a6753d866736b3601f55a66369700e6f6b4e7c3fe7efc2f5d97118ae768b9",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_train_20260920/validation/burst_train/static90/burst_train_validation.json",
+      "sha256": "0c280a5530744d902c89cb257d8c4e40fd169edce6e202acec1476fc615095d4",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "4dbca7e39422c8ee19d2c929271d82cb6a1c01ec610f1d6b9663309fa0d772c5"
+    },
+    {
+      "result": "benchmark_results/4090/kv_threshold_train_20260920/validation/burst_train/static99/burst_train_validation.json",
+      "sha256": "fa8afd578d58b8432ef30101f6eb894cf76f33e712f95ff47bf3f51cb7aa51e2",
+      "requests": 2000,
+      "measured_requests": 1960,
+      "trace_sha256": "4dbca7e39422c8ee19d2c929271d82cb6a1c01ec610f1d6b9663309fa0d772c5"
+    }
+  ]
+}

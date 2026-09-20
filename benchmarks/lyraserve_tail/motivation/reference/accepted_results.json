@@ -1,0 +1,468 @@
+{
+  "ttft_slo_s": 2.0,
+  "records": [
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p3",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p3.json",
+      "result_sha256": "b18d0dc19fe6e724745663ff39c7bb348219b53ddf1efbebdc2f6f642a94bc47",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p3.jsonl",
+        "scale": 0.3,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 37.784683,
+        "last_arrival_s": 845.115497,
+        "sha256": "c6d6f130aeaa204f48e4e40321ec512db8c44e89f9ade104a7d9954f3c3d6444",
+        "offered_rps": 1.410821908749788
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 1.395818316966803,
+        "ttft_pass_count": 1140,
+        "ttft_p95": 0.42334601131034333,
+        "recompute_over_useful": 0.0
+      }
+    },
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p32",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p32.json",
+      "result_sha256": "a8b883b1dba2d9adb1eed25302903e938e214c88d0cde13a2a657f27cfb06b18",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p32.jsonl",
+        "scale": 0.32,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 35.42314031,
+        "last_arrival_s": 792.29577844,
+        "sha256": "6eaf6202f441ab7420d7e818f9727a1965ebecc6850b6f5d6c171c24e014373c",
+        "offered_rps": 1.5048767026564989
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 1.4875923031871565,
+        "ttft_pass_count": 1140,
+        "ttft_p95": 0.42897301627016304,
+        "recompute_over_useful": 0.0
+      }
+    },
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p34",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p34.json",
+      "result_sha256": "47331ac5147a55c6711a88a0d5e7004452cfc67aa8d2dab787853fc263226dae",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p34.jsonl",
+        "scale": 0.34,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 33.33942618,
+        "last_arrival_s": 745.69014441,
+        "sha256": "6a196beb399c2cdbb943d13c6dadb639a2f8a086ee9745751dfd77386251a987",
+        "offered_rps": 1.5989314965949761
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 1.5792274363959087,
+        "ttft_pass_count": 1140,
+        "ttft_p95": 0.4667794089050403,
+        "recompute_over_useful": 0.011444307896554509
+      }
+    },
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p36",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p36.json",
+      "result_sha256": "cc616f1c7ad59df50548766ced67765bb6b3c2d18ee8c7973ec2e8e1afa5ce17",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p36.jsonl",
+        "scale": 0.36,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 31.48723583,
+        "last_arrival_s": 704.26291417,
+        "sha256": "e71fd9392a1326d99ba4662fd0a517384d575b41faf65d1accafced228db1821",
+        "offered_rps": 1.6929862904829693
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 1.63848546970177,
+        "ttft_pass_count": 1118,
+        "ttft_p95": 0.6354571950074615,
+        "recompute_over_useful": 0.05648731701665944
+      }
+    },
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p38",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p38.json",
+      "result_sha256": "93b582f2980bb15682cf2e599121eb2efce15c0efb9d25c685ad3be24e716bed",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p38.jsonl",
+        "scale": 0.38,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 29.83001289,
+        "last_arrival_s": 667.196445,
+        "sha256": "cedacf0c8d4d3a832cfba03c1795b4f5a56bf4b33911fc21059c1e0b815a911f",
+        "offered_rps": 1.7870410844031168
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 1.6924180111083473,
+        "ttft_pass_count": 1095,
+        "ttft_p95": 1.637963283578756,
+        "recompute_over_useful": 0.06539130911269755
+      }
+    },
+    {
+      "group": "load_scan",
+      "profile": "azure_s0p4",
+      "method": "fcfs",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/azure/repeat_01/fcfs/azure_s0p4.json",
+      "result_sha256": "e81dd6728a34b696e228a22cd28b28dfc400aa9367c0eae62988a75fc5ef80c3",
+      "execution": "benchmark_results/4090/motivation_20260920/azure/repeat_01/execution.json",
+      "execution_sha256": "70d1f4bbd4dc970ba9b4317039c1431a78e8846e07afa70c9e3180e04dad2c77",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p4.jsonl",
+        "scale": 0.4,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 28.33851225,
+        "last_arrival_s": 633.83662275,
+        "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+        "offered_rps": 1.8810958783330507
+      },
+      "parameters": {
+        "static_threshold": null
+      },
+      "expected": {
+        "goodput_rps": 0.6762264260219699,
+        "ttft_pass_count": 416,
+        "ttft_p95": 24.88756750895203,
+        "recompute_over_useful": 0.8687577344178401
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "capacity_knee",
+      "method": "static90",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/synthetic/repeat_01/capacity_knee/static90/capacity_knee_validation.json",
+      "result_sha256": "531d49f5d739fdc243dd1b9cf0a9b937072308eda3fb536f4db84d58b2836484",
+      "execution": "benchmark_results/4090/motivation_20260920/synthetic/repeat_01/capacity_knee/execution.json",
+      "execution_sha256": "c80ddb81bb42a5476c0ae5f18deaa7c64c08c493291d62c3760297da6c128707",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/capacity_knee_validation.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Unchanged prior profile, same validation seed and arrival/length sequence",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 201.90827689,
+        "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+      },
+      "parameters": {
+        "static_threshold": 0.9
+      },
+      "expected": {
+        "goodput_rps": 4.795261458664944,
+        "ttft_pass_count": 970,
+        "ttft_p95": 4.23852295344912,
+        "recompute_over_useful": 0.0013656538067599864
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "capacity_knee",
+      "method": "static99",
+      "repeat": 1,
+      "result": "benchmark_results/4090/motivation_20260920/synthetic/repeat_01/capacity_knee/static99/capacity_knee_validation.json",
+      "result_sha256": "365475a301a71a1be46c84abea4c342f78e7253ce72d2eeaab45cad700dda58c",
+      "execution": "benchmark_results/4090/motivation_20260920/synthetic/repeat_01/capacity_knee/execution.json",
+      "execution_sha256": "c80ddb81bb42a5476c0ae5f18deaa7c64c08c493291d62c3760297da6c128707",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/capacity_knee_validation.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Unchanged prior profile, same validation seed and arrival/length sequence",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 201.90827689,
+        "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+      },
+      "parameters": {
+        "static_threshold": 0.99
+      },
+      "expected": {
+        "goodput_rps": 9.819070587965214,
+        "ttft_pass_count": 1959,
+        "ttft_p95": 1.1858347969871943,
+        "recompute_over_useful": 0.014437711234581424
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "capacity_knee",
+      "method": "static90",
+      "repeat": 2,
+      "result": "benchmark_results/4090/motivation_20260920/synthetic/repeat_02/capacity_knee/static90/capacity_knee_validation.json",
+      "result_sha256": "9e2159e3c14fc7209e5ceb9dc45dbe1dca3f4a9873b933bf6ce776a11dfffb1f",
+      "execution": "benchmark_results/4090/motivation_20260920/synthetic/repeat_02/capacity_knee/execution.json",
+      "execution_sha256": "a78b5902f5337a55e49b69ea07f18a58d83862aef0d4aed0131ce9eed3dcc786",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/capacity_knee_validation.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Unchanged prior profile, same validation seed and arrival/length sequence",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 201.90827689,
+        "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+      },
+      "parameters": {
+        "static_threshold": 0.9
+      },
+      "expected": {
+        "goodput_rps": 4.904544679482445,
+        "ttft_pass_count": 992,
+        "ttft_p95": 4.26476119729611,
+        "recompute_over_useful": 0.0009538788006233395
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "capacity_knee",
+      "method": "static99",
+      "repeat": 2,
+      "result": "benchmark_results/4090/motivation_20260920/synthetic/repeat_02/capacity_knee/static99/capacity_knee_validation.json",
+      "result_sha256": "26645616d1cb30d3b8dd209061503b3abee0af725aa8bc2413925d99adec0640",
+      "execution": "benchmark_results/4090/motivation_20260920/synthetic/repeat_02/capacity_knee/execution.json",
+      "execution_sha256": "a78b5902f5337a55e49b69ea07f18a58d83862aef0d4aed0131ce9eed3dcc786",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/capacity_knee_validation.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Unchanged prior profile, same validation seed and arrival/length sequence",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 201.90827689,
+        "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+      },
+      "parameters": {
+        "static_threshold": 0.99
+      },
+      "expected": {
+        "goodput_rps": 9.859682375435309,
+        "ttft_pass_count": 1960,
+        "ttft_p95": 0.37988059450697165,
+        "recompute_over_useful": 0.002917605820179854
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "azure_s0p4",
+      "method": "static90",
+      "repeat": 1,
+      "result": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_01/static90/azure_s0p4.json",
+      "result_sha256": "afbf472e7664e827a8bca79232b282a2541d13f6cfaefd7a47a5f62439199ee5",
+      "execution": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_01/execution.json",
+      "execution_sha256": "9ed6df2300bc9a25c4d8b514a675a096302176693a6a3e59687ba9bdf6f1fe71",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p4.jsonl",
+        "scale": 0.4,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 28.33851225,
+        "last_arrival_s": 633.83662275,
+        "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+        "offered_rps": 1.8810958783330507
+      },
+      "parameters": {
+        "static_threshold": 0.9
+      },
+      "expected": {
+        "goodput_rps": 1.734424374419516,
+        "ttft_pass_count": 1067,
+        "ttft_p95": 2.213242595941068,
+        "recompute_over_useful": 0.020385936778792392
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "azure_s0p4",
+      "method": "static99",
+      "repeat": 1,
+      "result": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_01/static99/azure_s0p4.json",
+      "result_sha256": "700aeb50ef34b152a7a9a57b79ad6c07f037490610dcb76d5c91674e164a36fd",
+      "execution": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_01/execution.json",
+      "execution_sha256": "9ed6df2300bc9a25c4d8b514a675a096302176693a6a3e59687ba9bdf6f1fe71",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p4.jsonl",
+        "scale": 0.4,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 28.33851225,
+        "last_arrival_s": 633.83662275,
+        "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+        "offered_rps": 1.8810958783330507
+      },
+      "parameters": {
+        "static_threshold": 0.99
+      },
+      "expected": {
+        "goodput_rps": 1.2776553118154554,
+        "ttft_pass_count": 786,
+        "ttft_p95": 18.68625777162009,
+        "recompute_over_useful": 0.39103571396744957
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "azure_s0p4",
+      "method": "static99",
+      "repeat": 2,
+      "result": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_02/static99/azure_s0p4.json",
+      "result_sha256": "13f48cea0b00d424110f728a0fc8fa046d2936db7fbe205c32676e482eae0029",
+      "execution": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_02/execution.json",
+      "execution_sha256": "000825477d306778914779377ed850395f94c284fb0f78cd9d3c77b072a578a9",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p4.jsonl",
+        "scale": 0.4,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 28.33851225,
+        "last_arrival_s": 633.83662275,
+        "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+        "offered_rps": 1.8810958783330507
+      },
+      "parameters": {
+        "static_threshold": 0.99
+      },
+      "expected": {
+        "goodput_rps": 1.5101055066800666,
+        "ttft_pass_count": 929,
+        "ttft_p95": 9.882413231431315,
+        "recompute_over_useful": 0.21025031397668553
+      }
+    },
+    {
+      "group": "threshold_compare",
+      "profile": "azure_s0p4",
+      "method": "static90",
+      "repeat": 2,
+      "result": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_02/static90/azure_s0p4.json",
+      "result_sha256": "f43c53c0dccb215c951d2786b15c400811d743b6ec7e037902a324d15d6de4e7",
+      "execution": "benchmark_results/4090/azure_s0p4_threshold_20260920/repeat_02/execution.json",
+      "execution_sha256": "000825477d306778914779377ed850395f94c284fb0f78cd9d3c77b072a578a9",
+      "metadata": {
+        "path": "benchmarks/lyraserve_tail/motivation/traces/frozen/azure_s0p4.jsonl",
+        "scale": 0.4,
+        "requests": 1200,
+        "measured_requests": 1140,
+        "measurement_start_s": 28.33851225,
+        "last_arrival_s": 633.83662275,
+        "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+        "offered_rps": 1.8810958783330507
+      },
+      "parameters": {
+        "static_threshold": 0.9
+      },
+      "expected": {
+        "goodput_rps": 1.7294951520463986,
+        "ttft_pass_count": 1064,
+        "ttft_p95": 2.2554590631589306,
+        "recompute_over_useful": 0.02038523284025798
+      }
+    }
+  ],
+  "retained_full_results": [
+    "benchmark_results/4090/motivation_20260920",
+    "benchmark_results/4090/azure_s0p4_threshold_20260920"
+  ],
+  "note": "Index of the core 14 previously executed runs; other completed results, including negative burst cases, remain retained."
+}

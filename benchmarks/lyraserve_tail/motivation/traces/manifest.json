@@ -1,0 +1,76 @@
+{
+  "files": [
+    {
+      "path": "traces/frozen/azure_s0p3.jsonl",
+      "sha256": "c6d6f130aeaa204f48e4e40321ec512db8c44e89f9ade104a7d9954f3c3d6444",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/azure_s0p32.jsonl",
+      "sha256": "6eaf6202f441ab7420d7e818f9727a1965ebecc6850b6f5d6c171c24e014373c",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/azure_s0p34.jsonl",
+      "sha256": "6a196beb399c2cdbb943d13c6dadb639a2f8a086ee9745751dfd77386251a987",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/azure_s0p36.jsonl",
+      "sha256": "e71fd9392a1326d99ba4662fd0a517384d575b41faf65d1accafced228db1821",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/azure_s0p38.jsonl",
+      "sha256": "cedacf0c8d4d3a832cfba03c1795b4f5a56bf4b33911fc21059c1e0b815a911f",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/azure_s0p4.jsonl",
+      "sha256": "9bfca1113ce868944dc539f046430e4d5912c9ceebde4f8d75a6f4c3942ed7c4",
+      "requests": 1200,
+      "measured_requests": 1140
+    },
+    {
+      "path": "traces/frozen/capacity_knee_validation.jsonl",
+      "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070",
+      "requests": 2000,
+      "measured_requests": 1960
+    },
+    {
+      "path": "traces/source/azure_start1152_n1200_scale0p3.jsonl",
+      "sha256": "e42dd775ec8ae3d5b4bb5e654c7d4ac7bb8d9001503cc67f54ab58ee37831526",
+      "requests": 1200,
+      "measured_requests": null
+    },
+    {
+      "path": "traces/supplemental/burst_train_1p5x_validation.jsonl",
+      "sha256": "a11ff3b1a221730773600e0fbc8fde3a21333cca5402709e256af2b385b7ba98",
+      "requests": 2000,
+      "measured_requests": 1960
+    },
+    {
+      "path": "traces/supplemental/burst_train_2x_validation.jsonl",
+      "sha256": "b8961eb0650debe8cffabe9e759e59ae4d1fcc324b9e544b155e89c3c38f8f24",
+      "requests": 2000,
+      "measured_requests": 1960
+    },
+    {
+      "path": "traces/supplemental/burst_train_compact_1p5x_validation.jsonl",
+      "sha256": "bc825347396df1f6a74e895f29d90aaafcda1e6709a2a856b68c466b0c4817da",
+      "requests": 2000,
+      "measured_requests": 1960
+    },
+    {
+      "path": "traces/supplemental/burst_train_validation.jsonl",
+      "sha256": "4dbca7e39422c8ee19d2c929271d82cb6a1c01ec610f1d6b9663309fa0d772c5",
+      "requests": 2000,
+      "measured_requests": 1960
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8025
+  cuda_visible_devices: '0'
+  startup_timeout_s: 600
+  enforce_eager: false
+  args:
+    block_size: 16
+    num_gpu_blocks_override: 2048
+    gpu_memory_utilization: 0.9
+    max_model_len: 8192
+    max_num_seqs: 256
+    max_num_batched_tokens: 2048
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 600
+  metrics_sample_interval_s: 0.2
+  warmup_requests: 0
+  ttft_slo_s: 2.0
+treatments:
+  static80:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.8
+  static90:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.9
+  static95:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.95
+  static99:
+    scheduling_policy: static_threshold
+    args:
+      lyraserve_tail_admission_upper_ratio: 0.99
+  full_beta005:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_drain_ratio: 0.05
+      lyraserve_tail_z_gain: 1.0
+  full_beta010:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1.0
+  full_beta020:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_drain_ratio: 0.2
+      lyraserve_tail_z_gain: 1.0
+  full_beta040:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_drain_ratio: 0.4
+      lyraserve_tail_z_gain: 1.0
+  fcfs:
+    scheduling_policy: fcfs

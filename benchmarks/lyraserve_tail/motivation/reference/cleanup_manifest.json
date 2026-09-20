@@ -1,0 +1,35 @@
+{
+  "authorized_scope": "Five obsolete exploration result directories; current 33 runs and all tmp directories are preserved",
+  "delete": [
+    {
+      "path": "benchmark_results/4090/kv_plateau_20260920",
+      "files": 67,
+      "bytes": 26538026
+    },
+    {
+      "path": "benchmark_results/4090/kv_threshold_knee_20260920",
+      "files": 24,
+      "bytes": 13015512
+    },
+    {
+      "path": "benchmark_results/4090/kv_threshold_pressure_20260920",
+      "files": 75,
+      "bytes": 24044836
+    },
+    {
+      "path": "benchmark_results/4090/kv_threshold_sweep_20260920",
+      "files": 100,
+      "bytes": 16994504
+    },
+    {
+      "path": "benchmark_results/4090/kv_threshold_train_20260920",
+      "files": 24,
+      "bytes": 9426582
+    }
+  ],
+  "retain": [
+    "benchmark_results/4090/motivation_20260920",
+    "benchmark_results/4090/azure_s0p4_threshold_20260920"
+  ],
+  "compact_archive": "benchmarks/lyraserve_tail/motivation/reference/exploration_summaries"
+}

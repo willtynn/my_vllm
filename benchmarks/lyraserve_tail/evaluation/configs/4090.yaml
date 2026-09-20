@@ -1,0 +1,109 @@
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8025
+  cuda_visible_devices: '0'
+  startup_timeout_s: 600
+  enforce_eager: false
+  args:
+    block_size: 16
+    num_gpu_blocks_override: 2048
+    gpu_memory_utilization: 0.9
+    # Azure rows 0..5999 contain a request with P+O=14089. Do not truncate it.
+    max_model_len: 16384
+    max_num_seqs: 256
+    max_num_batched_tokens: 2048
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 1800
+  metrics_sample_interval_s: 0.2
+  warmup_requests: 0  # Trace flags define warmup, including mixed traces.
+  ttft_slo_s: 2.0
+experiment:
+  repetitions: 3
+  replay_timeout_s: 10800
+  methods: [fcfs, ema_utilization, concur_aimd, bidkv, oracle_rate_limited, full99]
+  # Repetition 1 keeps this order (FCFS Azure is also the selection run).
+  # Remaining repetitions shuffle both trace and method order reproducibly.
+  order_seed: 20260920
+workloads:
+  azure:
+    # Relative to the repository root; downloaded with pinned SHA256 if absent.
+    source_csv: benchmark_results/workloads/source/AzureLLMInferenceTrace_conv.csv
+    window_start: 0
+    request_count: 6000
+    arrival_scale: 0.40
+    warmup_requests: 60  # Included in the 6000 requests, not added to them.
+  capacity:
+    requests: 2000
+    warmup_requests: 40
+    seed: 20260923
+    profile:
+      name: capacity_knee
+      rps: 10.0
+      arrival_jitter: 0.1
+      length_jitter: 0.125
+      types:
+        - {weight: 1.0, prompt_tokens: 512, output_tokens: 128}
+  selection:
+    count: 2
+    window_s: 60.0
+    stride_s: 15.0
+    prelude_s: 15.0
+    min_requests: 40
+    long_output_tokens: 512
+    # These define observed pressure, not scheduler admission thresholds.
+    kv_usage_level: 0.90
+    min_high_kv_fraction: 0.30
+    min_waiting_mean: 1.0
+    min_preemptions: 1
+    min_sample_coverage: 0.95
+    # Optional explicit pressure-window starts in scaled Azure seconds.
+    # They still must pass FCFS validation and the non-overlap check.
+    manual_starts_s: []
+  mixed:
+    warmup_requests: 40
+    seed: 20260924
+    capacity_phase_s: 60.0
+    # K -> A1 -> K -> A2 -> K. Add [1, 0] for a second, reversed mixed trace.
+    orders: [[0, 1]]
+treatments:
+  fcfs:
+    scheduling_policy: fcfs
+  ema_utilization:
+    scheduling_policy: ema_utilization
+    args:
+      baseline_ema_alpha: 0.2
+      lyraserve_tail_admission_upper_ratio: 0.95
+      lyraserve_tail_z_gain: 1.0
+  concur_aimd:
+    scheduling_policy: concur_aimd
+    args:
+      baseline_aimd_utilization_low: 0.6
+      baseline_aimd_utilization_high: 0.9
+      baseline_aimd_additive_increase: 1
+      baseline_aimd_multiplicative_decrease: 0.5
+  bidkv:
+    scheduling_policy: fcfs
+    args:
+      capacity_preemption_policy: bidkv
+      baseline_bidkv_pressure_threshold: 0.8
+      baseline_bidkv_sustain_seconds: 0.1
+      baseline_bidkv_cooldown_seconds: 1.5
+      baseline_bidkv_computed_weight: 1.0
+      baseline_bidkv_prompt_weight: 1.0
+      baseline_bidkv_preemption_weight: 1.0
+  oracle_rate_limited:
+    scheduling_policy: oracle_rate_limited
+  full99:
+    scheduling_policy: lyraserve_tail
+    args:
+      lyraserve_tail_variant: full
+      lyraserve_tail_admission_upper_ratio: 0.99
+      lyraserve_tail_z_drain_ratio: 0.1
+      lyraserve_tail_z_gain: 1.0

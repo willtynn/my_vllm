@@ -1,0 +1,179 @@
+{
+  "trace_sha256": "ab6f5d7ecfc72d0d11aef8c4b7456734dcfd4be13b77fc158847e8ed0c9494e8",
+  "phases": [
+    {
+      "name": "a512",
+      "requests": 256,
+      "rps": 200,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "start_s": 4.4,
+      "end_s": 5.680000000000001,
+      "first_index": 24,
+      "last_index": 279
+    }
+  ],
+  "methods": {
+    "static95": {
+      "all": {
+        "requests": 256,
+        "ttft": {
+          "n": 256,
+          "mean": 11.12899978893579,
+          "max": 22.902923189441708,
+          "p50": 11.535977395875918,
+          "p95": 22.481450440110873,
+          "p99": 22.8258145967962
+        },
+        "e2e": {
+          "n": 256,
+          "mean": 16.033199320168524,
+          "max": 25.685323682897607,
+          "p50": 16.684998633964526,
+          "p95": 25.678915268591382,
+          "p99": 25.684882629840306
+        },
+        "ttft_le2": 44,
+        "sse_max_gap": {
+          "n": 256,
+          "mean": 0.25973023969345377,
+          "max": 2.4727881960570812,
+          "p50": 0.19100965186953545,
+          "p95": 0.4506931873038411,
+          "p99": 2.233264746144414
+        },
+        "dispatch_delay": {
+          "n": 256,
+          "mean": 0.0005937553537941655,
+          "max": 0.001102461009995892,
+          "p50": 0.0006226937202997718,
+          "p95": 0.00101074288022307,
+          "p99": 0.001057836322433836
+        },
+        "ttft_le2_fraction": 0.171875,
+        "resources": {
+          "observed_s": 26.85414706915617,
+          "kv_cache_usage_mean": 0.8157512101741622,
+          "kv_cache_usage_max": 0.9985344406448461,
+          "kv_ge0.8_fraction": 0.5861894535496752,
+          "kv_ge0.9_fraction": 0.42660038769047787,
+          "kv_ge0.95_fraction": 0.3502368685826606,
+          "running_requests_mean": 46.36183504042284,
+          "running_requests_max": 59.0,
+          "waiting_requests_mean": 103.45380362793995,
+          "waiting_requests_max": 219.0,
+          "waiting_nonempty_fraction": 0.8906917294874626,
+          "waiting_slope_per_s": -9.527866465224989,
+          "admission_threshold_mean": 0.9499999999999998,
+          "admission_threshold_max": 0.95,
+          "threshold_below95_fraction": 0.0,
+          "threshold_min": 0.95,
+          "preemptions": 15.0,
+          "recomputed_tokens": 8685.0,
+          "recompute_arrival_tokens": 8685.0,
+          "pressure_admission_deferrals": 448.0,
+          "useful_progress_tokens": 163584.0
+        },
+        "makespan_s": 26.94745139807543,
+        "completion_rps": 9.499970747448248,
+        "ttft_only_goodput_rps": 1.6328074722176678
+      },
+      "a512": {
+        "requests": 256,
+        "ttft": {
+          "n": 256,
+          "mean": 11.12899978893579,
+          "max": 22.902923189441708,
+          "p50": 11.535977395875918,
+          "p95": 22.481450440110873,
+          "p99": 22.8258145967962
+        },
+        "e2e": {
+          "n": 256,
+          "mean": 16.033199320168524,
+          "max": 25.685323682897607,
+          "p50": 16.684998633964526,
+          "p95": 25.678915268591382,
+          "p99": 25.684882629840306
+        },
+        "ttft_le2": 44,
+        "sse_max_gap": {
+          "n": 256,
+          "mean": 0.25973023969345377,
+          "max": 2.4727881960570812,
+          "p50": 0.19100965186953545,
+          "p95": 0.4506931873038411,
+          "p99": 2.233264746144414
+        },
+        "dispatch_delay": {
+          "n": 256,
+          "mean": 0.0005937553537941655,
+          "max": 0.001102461009995892,
+          "p50": 0.0006226937202997718,
+          "p95": 0.00101074288022307,
+          "p99": 0.001057836322433836
+        },
+        "ttft_le2_fraction": 0.171875,
+        "resources": {
+          "observed_s": 1.1834167161211377,
+          "kv_cache_usage_mean": 0.1689746281889883,
+          "kv_cache_usage_max": 0.3351245725451881,
+          "kv_ge0.8_fraction": 0.0,
+          "kv_ge0.9_fraction": 0.0,
+          "kv_ge0.95_fraction": 0.0,
+          "running_requests_mean": 10.620265288659823,
+          "running_requests_max": 21.0,
+          "waiting_requests_mean": 58.04142161304785,
+          "waiting_requests_max": 139.0,
+          "waiting_nonempty_fraction": 0.826869550602197,
+          "waiting_slope_per_s": 162.73630625010347,
+          "admission_threshold_mean": 0.95,
+          "admission_threshold_max": 0.95,
+          "threshold_below95_fraction": 0.0,
+          "threshold_min": 0.95,
+          "preemptions": 0.0,
+          "recomputed_tokens": 0.0,
+          "recompute_arrival_tokens": 0.0,
+          "pressure_admission_deferrals": 0.0,
+          "useful_progress_tokens": 10752.0
+        }
+      },
+      "central_completion_rps": 11.796875913334253,
+      "original_summary": {
+        "long_request_count": 256,
+        "long_request_latency_vs_sequence_slope": 0.09107204784255207,
+        "long_request_output_token_cutoff": 128.0,
+        "makespan_s": 26.94646213017404,
+        "max_itl_s": 2.4727881960570812,
+        "max_latency_s": 25.684695633128285,
+        "max_ttft_s": 22.902843076735735,
+        "mean_itl_s": 0.038615691012114615,
+        "mean_latency_s": 16.03260556481473,
+        "mean_ttft_s": 11.128406033581996,
+        "measured_requests": 256,
+        "output_throughput_tokens_per_s": 1216.040897751365,
+        "p50_itl_s": 0.023875835351645947,
+        "p50_latency_s": 16.684312265366316,
+        "p50_tbt_s": 0.023875835351645947,
+        "p50_ttft_s": 11.535291027277708,
+        "p50_ttlt_s": 16.684312265366316,
+        "p95_itl_s": 0.1876888880506158,
+        "p95_latency_s": 25.678277525119483,
+        "p95_tbt_s": 0.1876888880506158,
+        "p95_ttft_s": 22.48081384692341,
+        "p95_ttlt_s": 25.678277525119483,
+        "p99_itl_s": 0.19055628404021263,
+        "p99_latency_s": 25.684325266629457,
+        "p99_tbt_s": 0.19055628404021263,
+        "p99_ttft_s": 22.825188545510173,
+        "p99_ttlt_s": 25.684325266629457,
+        "request_throughput_rps": 9.50031951368254,
+        "requests": 280,
+        "successful": 256,
+        "ttft_slo_attainment": 0.171875,
+        "ttlt_slo_attainment": null,
+        "warmup_discarded": 24
+      }
+    }
+  }
+}

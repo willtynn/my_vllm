@@ -1,0 +1,102 @@
+{
+  "design": {
+    "seed": 20260922,
+    "validation_seed": 20260923,
+    "warmup_requests": 40,
+    "screen_requests": 384,
+    "validation_requests": 1960,
+    "static_thresholds": [
+      0.8,
+      0.9,
+      0.95,
+      0.99
+    ],
+    "beta_values": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "dynamic_upper": 0.95,
+    "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "capacity_knee",
+        "description": "Independent-seed validation near capacity; 10 req/s chosen after exploratory measured busy-interval rates 9.41/9.62/9.83/10.17 for theta .80/.90/.95/.99, not an assertion of stationary capacity",
+        "rps": 10.0,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.125,
+        "types": [
+          {
+            "weight": 1.0,
+            "prompt_tokens": 512,
+            "output_tokens": 128
+          }
+        ]
+      }
+    ]
+  },
+  "config": "benchmark_results/4090/kv_threshold_knee_20260920/config.yaml",
+  "static_treatments": [
+    "static80",
+    "static90",
+    "static95",
+    "static99"
+  ],
+  "beta_treatments": [
+    "full_beta005",
+    "full_beta010",
+    "full_beta020",
+    "full_beta040"
+  ],
+  "traces": {
+    "capacity_knee": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_knee_20260920/workload/capacity_knee_screen.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Independent-seed validation near capacity; 10 req/s chosen after exploratory measured busy-interval rates 9.41/9.62/9.83/10.17 for theta .80/.90/.95/.99, not an assertion of stationary capacity",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 44.30942069,
+        "sha256": "02d7afb4b2069e95b3427d59d154e6e71c90073caba14ad5d00806f018c7beb3"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_knee_20260920/workload/capacity_knee_validation.jsonl",
+        "profile": {
+          "name": "capacity_knee",
+          "description": "Independent-seed validation near capacity; 10 req/s chosen after exploratory measured busy-interval rates 9.41/9.62/9.83/10.17 for theta .80/.90/.95/.99, not an assertion of stationary capacity",
+          "rps": 10.0,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 201.90827689,
+        "sha256": "215abb879341e69b97b321a61fd3ed28f1549a18c77081e05fefec32c737c070"
+      }
+    }
+  }
+}

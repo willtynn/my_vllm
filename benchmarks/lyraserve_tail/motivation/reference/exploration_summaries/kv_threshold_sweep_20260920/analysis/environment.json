@@ -1,0 +1,13 @@
+{
+  "checked_at_utc": "2026-09-20T00:16:48.514099+00:00",
+  "python": "3.12.13 (main, Mar  3 2026, 14:59:34) [Clang 21.1.4 ]",
+  "git_head": "010b387f67be10b0bfd6c5d29544fc5810dc218c",
+  "packages": {
+    "vllm": "0.1.dev12299+g010b387f6.precompiled",
+    "torch": "2.9.0",
+    "transformers": "4.57.6",
+    "aiohttp": "3.14.3"
+  },
+  "model_cache_revision": "6a6f4aa4197940add57724a7707d069478df56b1",
+  "model_config_sha256": "54acfad3cffe057640904ca8a1e83525e6551c70c7a04c641f5a9eda0bbf64bd"
+}

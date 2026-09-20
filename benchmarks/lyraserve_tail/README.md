@@ -1,5 +1,9 @@
 # LyraServe-Tail F1 experiment
 
+For the Azure (6,000 requests), capacity_knee, and alternating-phase suite,
+see [evaluation/README.md](evaluation/README.md). Its configuration, trace
+selection, serial execution, resumption, audits, and reports share one entry point.
+
 This directory maintains F1 scheduler comparisons on identical timed Azure
 Conversation request traces. `experiment_runner.py` performs one server/replay
 run, while `run_f1_baselines.py` expands treatments and repetitions serially.

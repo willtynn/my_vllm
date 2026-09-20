@@ -1,0 +1,120 @@
+schema_version: 1
+model: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+server:
+  vllm_bin: .venv/bin/vllm
+  host: 127.0.0.1
+  port: 8025
+  cuda_visible_devices: '0'
+  startup_timeout_s: 600
+  enforce_eager: false
+  args:
+    block_size: 16
+    num_gpu_blocks_override: 2048
+    gpu_memory_utilization: 0.9
+    max_model_len: 8192
+    max_num_seqs: 256
+    max_num_batched_tokens: 2048
+    enable_chunked_prefill: true
+    enable_prefix_caching: false
+replay:
+  token_id: 42
+  prompt_token_mode: fixed
+  timeout_s: 600
+  metrics_sample_interval_s: 0.2
+  warmup_requests: 0
+  ttft_slo_s: 2.0
+motivation:
+  azure:
+    source: traces/source/azure_start1152_n1200_scale0p3.jsonl
+    source_scale: 0.3
+    warmup_requests: 60
+    scales:
+    - 0.3
+    - 0.32
+    - 0.34
+    - 0.36
+    - 0.38
+    - 0.4
+    execution_order:
+    - 0.4
+    - 0.3
+    - 0.36
+    - 0.32
+    - 0.38
+    - 0.34
+  synthetic:
+    seed: 20260923
+    warmup_requests: 40
+    measured_requests: 1960
+    profiles:
+    - name: burst_train
+      description: Unchanged original reference, now retested across the full fixed-threshold
+        grid
+      rps: 11.4
+      period_s: 8.0
+      duty_cycle: 0.125
+      active_periods: 3
+      idle_periods: 1
+      arrival_jitter: 0.1
+      length_jitter: 0.0
+      types:
+      - weight: 1.0
+        prompt_tokens: 512
+        output_tokens: 128
+    - name: burst_train_1p5x
+      description: 'Primary stronger burst: 136.8 requests per 1-second burst, three
+        active periods then one empty; long-run mean 8.55 req/s'
+      rps: 11.4
+      period_s: 12.0
+      duty_cycle: 0.08333333333333333
+      active_periods: 3
+      idle_periods: 1
+      arrival_jitter: 0.1
+      length_jitter: 0.0
+      types:
+      - weight: 1.0
+        prompt_tokens: 512
+        output_tokens: 128
+    - name: burst_train_2x
+      description: 'Prespecified sensitivity: 182.4 requests per 1-second burst; same
+        long-run mean 8.55 req/s'
+      rps: 11.4
+      period_s: 16.0
+      duty_cycle: 0.0625
+      active_periods: 3
+      idle_periods: 1
+      arrival_jitter: 0.1
+      length_jitter: 0.0
+      types:
+      - weight: 1.0
+        prompt_tokens: 512
+        output_tokens: 128
+    - name: burst_train_compact_1p5x
+      description: 'Diagnostic matched to burst_train_1p5x: same 136.8 requests per
+        1-second pulse and same 48-second train period, but pulses start at 0/8/16
+        instead of 0/12/24 seconds; average remains 8.55 req/s'
+      rps: 17.1
+      period_s: 8.0
+      duty_cycle: 0.125
+      active_periods: 3
+      idle_periods: 3
+      arrival_jitter: 0.1
+      length_jitter: 0.0
+      types:
+      - weight: 1.0
+        prompt_tokens: 512
+        output_tokens: 128
+  load_scan:
+    repeats: 1
+  threshold_compare:
+    profiles:
+    - burst_train
+    - burst_train_1p5x
+    - burst_train_2x
+    - burst_train_compact_1p5x
+    thresholds:
+    - 0.9
+    - 0.99
+    include_fcfs: false
+    repeats: 2
+  replay_timeout_s: 1800

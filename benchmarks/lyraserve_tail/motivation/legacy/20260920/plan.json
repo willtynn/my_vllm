@@ -1,0 +1,54 @@
+{
+  "base_config": "benchmarks/lyraserve_tail/kv_plateau/config_4090.yaml",
+  "azure": {
+    "source": "benchmark_results/4090/workload/azure_start1152_n1200_scale0p3.jsonl",
+    "source_scale": 0.3,
+    "scales": [0.3, 0.32, 0.34, 0.36, 0.38, 0.4],
+    "warmup_requests": 60,
+    "execution_order": [0.4, 0.3, 0.36, 0.32, 0.38, 0.34]
+  },
+  "synthetic": {
+    "seed": 20260922,
+    "validation_seed": 20260923,
+    "warmup_requests": 40,
+    "screen_requests": 824,
+    "validation_requests": 1960,
+    "static_thresholds": [0.8, 0.9, 0.95, 0.99],
+    "beta_values": [],
+    "dynamic_upper": 0.99,
+    "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "capacity_knee",
+        "description": "Unchanged prior profile, same validation seed and arrival/length sequence",
+        "rps": 10.0, "arrival_jitter": 0.1, "length_jitter": 0.125,
+        "types": [{"weight": 1.0, "prompt_tokens": 512, "output_tokens": 128}]
+      },
+      {
+        "name": "burst_train_1p5x",
+        "description": "Primary stronger burst: 136.8 requests per 1-second burst, three active periods then one empty; long-run mean 8.55 req/s",
+        "rps": 11.4, "period_s": 12.0, "duty_cycle": 0.08333333333333333,
+        "active_periods": 3, "idle_periods": 1,
+        "arrival_jitter": 0.1, "length_jitter": 0.0,
+        "types": [{"weight": 1.0, "prompt_tokens": 512, "output_tokens": 128}]
+      },
+      {
+        "name": "burst_train_2x",
+        "description": "Prespecified sensitivity: 182.4 requests per 1-second burst; same long-run mean 8.55 req/s",
+        "rps": 11.4, "period_s": 16.0, "duty_cycle": 0.0625,
+        "active_periods": 3, "idle_periods": 1,
+        "arrival_jitter": 0.1, "length_jitter": 0.0,
+        "types": [{"weight": 1.0, "prompt_tokens": 512, "output_tokens": 128}]
+      }
+    ]
+  },
+  "synthetic_methods": {
+    "capacity_knee": ["fcfs", "static80", "static90", "static95", "static99"],
+    "burst_train_1p5x": ["static99", "static95", "static90", "static80", "fcfs"],
+    "burst_train_2x": ["static90", "static99"]
+  },
+  "repeat_methods": {
+    "capacity_knee": ["static99", "static90"],
+    "burst_train_1p5x": ["static90", "static99"]
+  }
+}

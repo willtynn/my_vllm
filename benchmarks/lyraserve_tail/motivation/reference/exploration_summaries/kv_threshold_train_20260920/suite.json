@@ -1,0 +1,114 @@
+{
+  "design": {
+    "seed": 20260922,
+    "validation_seed": 20260923,
+    "warmup_requests": 40,
+    "screen_requests": 384,
+    "validation_requests": 1960,
+    "static_thresholds": [
+      0.8,
+      0.9,
+      0.95,
+      0.99
+    ],
+    "beta_values": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "dynamic_upper": 0.95,
+    "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "burst_train",
+        "description": "Exploratory recovery control: three cohort_burst arrivals followed by one empty period; checks recurrence beyond initial overload transient",
+        "rps": 11.4,
+        "period_s": 8.0,
+        "duty_cycle": 0.125,
+        "active_periods": 3,
+        "idle_periods": 1,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.0,
+        "types": [
+          {
+            "weight": 1.0,
+            "prompt_tokens": 512,
+            "output_tokens": 128
+          }
+        ]
+      }
+    ]
+  },
+  "config": "benchmark_results/4090/kv_threshold_train_20260920/config.yaml",
+  "static_treatments": [
+    "static80",
+    "static90",
+    "static95",
+    "static99"
+  ],
+  "beta_treatments": [
+    "full_beta005",
+    "full_beta010",
+    "full_beta020",
+    "full_beta040"
+  ],
+  "traces": {
+    "burst_train": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_train_20260920/workload/burst_train_screen.jsonl",
+        "profile": {
+          "name": "burst_train",
+          "description": "Exploratory recovery control: three cohort_burst arrivals followed by one empty period; checks recurrence beyond initial overload transient",
+          "rps": 11.4,
+          "period_s": 8.0,
+          "duty_cycle": 0.125,
+          "active_periods": 3,
+          "idle_periods": 1,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.0,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 46.20059437,
+        "sha256": "33e6be0fb1482eede3e33300db05ade8c3e8b9d5c3d940b1570d92dd4eb41232"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_train_20260920/workload/burst_train_validation.jsonl",
+        "profile": {
+          "name": "burst_train",
+          "description": "Exploratory recovery control: three cohort_burst arrivals followed by one empty period; checks recurrence beyond initial overload transient",
+          "rps": 11.4,
+          "period_s": 8.0,
+          "duty_cycle": 0.125,
+          "active_periods": 3,
+          "idle_periods": 1,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.0,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 230.48117071,
+        "sha256": "4dbca7e39422c8ee19d2c929271d82cb6a1c01ec610f1d6b9663309fa0d772c5"
+      }
+    }
+  }
+}

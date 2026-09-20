@@ -214,6 +214,7 @@ hip_compat.h
 
 # Benchmark dataset
 benchmarks/**/*.json
+!benchmarks/lyraserve_tail/motivation/**/*.json
 
 # Linting
 actionlint
@@ -227,3 +228,13 @@ ep_kernels_workspace/
 
 # Allow tracked library source folders under submodules (e.g., benchmarks/lib)
 !vllm/benchmarks/lib/
+
+# Archived experimental scripts kept outside version control
+/benchmarks/lyraserve_tail/temp/
+
+# Keep generated results local; only original source datasets are versioned.
+/benchmark_results/*
+!/benchmark_results/workloads/
+/benchmark_results/workloads/*
+!/benchmark_results/workloads/source/
+!/benchmark_results/workloads/source/**

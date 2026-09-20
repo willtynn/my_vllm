@@ -1,0 +1,167 @@
+{
+  "methods": {
+    "static90": {
+      "groups": {
+        "0": {
+          "requests": 274,
+          "ttft_le2": 82
+        },
+        "1": {
+          "requests": 274,
+          "ttft_le2": 83
+        },
+        "2": {
+          "requests": 273,
+          "ttft_le2": 83
+        },
+        "3": {
+          "requests": 274,
+          "ttft_le2": 82
+        },
+        "4": {
+          "requests": 273,
+          "ttft_le2": 83
+        },
+        "5": {
+          "requests": 274,
+          "ttft_le2": 82
+        },
+        "6": {
+          "requests": 274,
+          "ttft_le2": 83
+        },
+        "7": {
+          "requests": 44,
+          "ttft_le2": 44
+        }
+      },
+      "idle_checks": [
+        {
+          "elapsed_s": 30.975769983624645,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 62.84003976827634,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 94.88974132483972,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 126.95711694939209,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 158.8241888564281,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 190.90625630507392,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 222.97033777928127,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        }
+      ]
+    },
+    "static99": {
+      "groups": {
+        "0": {
+          "requests": 274,
+          "ttft_le2": 72
+        },
+        "1": {
+          "requests": 274,
+          "ttft_le2": 73
+        },
+        "2": {
+          "requests": 273,
+          "ttft_le2": 73
+        },
+        "3": {
+          "requests": 274,
+          "ttft_le2": 73
+        },
+        "4": {
+          "requests": 273,
+          "ttft_le2": 73
+        },
+        "5": {
+          "requests": 274,
+          "ttft_le2": 72
+        },
+        "6": {
+          "requests": 274,
+          "ttft_le2": 73
+        },
+        "7": {
+          "requests": 44,
+          "ttft_le2": 44
+        }
+      },
+      "idle_checks": [
+        {
+          "elapsed_s": 30.995546741431184,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 62.852205954512186,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 94.92047823036236,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 126.7994667161457,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 158.86842451712263,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 190.94200036863012,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        },
+        {
+          "elapsed_s": 222.80780357310695,
+          "kv_cache_usage": 0.0,
+          "running_requests": 0.0,
+          "waiting_requests": 0.0
+        }
+      ]
+    }
+  },
+  "complete_groups": 7,
+  "static90_wins": 7,
+  "partial_last_group": 7
+}

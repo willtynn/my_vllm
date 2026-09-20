@@ -1,0 +1,185 @@
+{
+  "design": {
+    "seed": 20260922,
+    "validation_seed": 20260923,
+    "warmup_requests": 40,
+    "screen_requests": 384,
+    "validation_requests": 1960,
+    "static_thresholds": [
+      0.8,
+      0.9,
+      0.95,
+      0.99
+    ],
+    "beta_values": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "dynamic_upper": 0.95,
+    "near_optimal_relative_loss": 0.05,
+    "profiles": [
+      {
+        "name": "growth_pressure",
+        "description": "Exploratory extension: same growth_mix lengths/seed, arrival rate raised from 4.7 to 6.8 after zero recomputation in screening",
+        "rps": 6.8,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.125,
+        "types": [
+          {
+            "weight": 0.7,
+            "prompt_tokens": 512,
+            "output_tokens": 64
+          },
+          {
+            "weight": 0.3,
+            "prompt_tokens": 128,
+            "output_tokens": 1024
+          }
+        ]
+      },
+      {
+        "name": "cohort_burst",
+        "description": "Exploratory extension: larger arrival cohorts, homogeneous lengths to stress correlated KV growth and releases",
+        "rps": 11.4,
+        "period_s": 8.0,
+        "duty_cycle": 0.125,
+        "arrival_jitter": 0.1,
+        "length_jitter": 0.0,
+        "types": [
+          {
+            "weight": 1.0,
+            "prompt_tokens": 512,
+            "output_tokens": 128
+          }
+        ]
+      }
+    ]
+  },
+  "config": "benchmark_results/4090/kv_threshold_pressure_20260920/config.yaml",
+  "static_treatments": [
+    "static80",
+    "static90",
+    "static95",
+    "static99"
+  ],
+  "beta_treatments": [
+    "full_beta005",
+    "full_beta010",
+    "full_beta020",
+    "full_beta040"
+  ],
+  "traces": {
+    "growth_pressure": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_pressure_20260920/workload/growth_pressure_screen.jsonl",
+        "profile": {
+          "name": "growth_pressure",
+          "description": "Exploratory extension: same growth_mix lengths/seed, arrival rate raised from 4.7 to 6.8 after zero recomputation in screening",
+          "rps": 6.8,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 0.7,
+              "prompt_tokens": 512,
+              "output_tokens": 64
+            },
+            {
+              "weight": 0.3,
+              "prompt_tokens": 128,
+              "output_tokens": 1024
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 62.33738337,
+        "sha256": "684279fee3e47c2edd703fbf03d4cdbeefcbae75995ce1e80fc7b5a8ce8d40d3"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_pressure_20260920/workload/growth_pressure_validation.jsonl",
+        "profile": {
+          "name": "growth_pressure",
+          "description": "Exploratory extension: same growth_mix lengths/seed, arrival rate raised from 4.7 to 6.8 after zero recomputation in screening",
+          "rps": 6.8,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.125,
+          "types": [
+            {
+              "weight": 0.7,
+              "prompt_tokens": 512,
+              "output_tokens": 64
+            },
+            {
+              "weight": 0.3,
+              "prompt_tokens": 128,
+              "output_tokens": 1024
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 294.1004072,
+        "sha256": "aa0c57d3378d7f578f7d1d9e0b174cdfda182e89c26ffb7ef9d951de323b864a"
+      }
+    },
+    "cohort_burst": {
+      "screen": {
+        "path": "benchmark_results/4090/kv_threshold_pressure_20260920/workload/cohort_burst_screen.jsonl",
+        "profile": {
+          "name": "cohort_burst",
+          "description": "Exploratory extension: larger arrival cohorts, homogeneous lengths to stress correlated KV growth and releases",
+          "rps": 11.4,
+          "period_s": 8.0,
+          "duty_cycle": 0.125,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.0,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260922,
+        "requests": 424,
+        "measured_requests": 384,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 38.20059437,
+        "sha256": "81d3c93cbca6de22c92b1bc16e78a5170f0e09358ad996f6d68ee2a1b5594e6d"
+      },
+      "validation": {
+        "path": "benchmark_results/4090/kv_threshold_pressure_20260920/workload/cohort_burst_validation.jsonl",
+        "profile": {
+          "name": "cohort_burst",
+          "description": "Exploratory extension: larger arrival cohorts, homogeneous lengths to stress correlated KV growth and releases",
+          "rps": 11.4,
+          "period_s": 8.0,
+          "duty_cycle": 0.125,
+          "arrival_jitter": 0.1,
+          "length_jitter": 0.0,
+          "types": [
+            {
+              "weight": 1.0,
+              "prompt_tokens": 512,
+              "output_tokens": 128
+            }
+          ]
+        },
+        "seed": 20260923,
+        "requests": 2000,
+        "measured_requests": 1960,
+        "measurement_start_s": 6.0,
+        "last_arrival_s": 174.48117071,
+        "sha256": "6ad8bac4250bd582f6897f1d174061ba99e1aafaf7b3f6af76e7ad6e8b1cd80f"
+      }
+    }
+  }
+}
